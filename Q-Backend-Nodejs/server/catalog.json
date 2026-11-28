@@ -1,0 +1,193 @@
+[
+  {
+    "id": 0,
+    "name": "Ridgeway 29",
+    "category": "Mountain",
+    "type": "trail",
+    "color": "#587664",
+    "wash": "#e5eade",
+    "spec": "29″ wheels · 21-speed",
+    "price": 24990,
+    "mrp": 29990,
+    "emiAvailable": true,
+    "series": "Trail series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Forest green",
+        "paints": [
+          "#587664"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "name": "Veloce R1",
+    "category": "Road",
+    "type": "road",
+    "color": "#d07348",
+    "wash": "#f1e6dc",
+    "spec": "700C wheels · 16-speed",
+    "price": 32990,
+    "mrp": 37990,
+    "emiAvailable": true,
+    "series": "Road series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Copper",
+        "paints": [
+          "#d07348"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Metroline 7",
+    "category": "City",
+    "type": "city",
+    "color": "#7793a6",
+    "wash": "#e4eaed",
+    "spec": "700C wheels · 7-speed",
+    "price": 15990,
+    "mrp": 18990,
+    "emiAvailable": true,
+    "series": "City series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Steel blue",
+        "paints": [
+          "#7793a6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Volt Trail E1",
+    "category": "Electric",
+    "type": "electric",
+    "color": "#b1b58b",
+    "wash": "#e9eadf",
+    "spec": "250 W motor · Pedal assist",
+    "price": 44990,
+    "mrp": 49990,
+    "emiAvailable": true,
+    "series": "Electric series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Sage",
+        "paints": [
+          "#b1b58b"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Switchback 27",
+    "category": "Mountain",
+    "type": "trail",
+    "color": "#b19d61",
+    "wash": "#ece9dc",
+    "spec": "27.5″ wheels · 18-speed",
+    "price": 19990,
+    "mrp": 23990,
+    "emiAvailable": true,
+    "series": "Trail series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Gold",
+        "paints": [
+          "#b19d61"
+        ]
+      },
+      {
+        "key": "black",
+        "name": "Black",
+        "paints": [
+          "#16191d"
+        ]
+      },
+      {
+        "key": "black-blue",
+        "name": "Black & Blue",
+        "paints": [
+          "#16191d",
+          "#2469cc"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Dirtline DJ",
+    "category": "Dirt",
+    "type": "dirt",
+    "color": "#bb755c",
+    "wash": "#efe2da",
+    "spec": "26″ wheels · Single-speed",
+    "price": 27990,
+    "mrp": 31990,
+    "emiAvailable": true,
+    "series": "Dirt series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Terracotta",
+        "paints": [
+          "#bb755c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Pace Road Sport",
+    "category": "Road",
+    "type": "road",
+    "color": "#747997",
+    "wash": "#e9e7ef",
+    "spec": "700C wheels · 18-speed",
+    "price": 38990,
+    "mrp": 44990,
+    "emiAvailable": true,
+    "series": "Road series",
+    "colors": [
+      {
+        "key": "",
+        "name": "Slate",
+        "paints": [
+          "#747997"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Traverse Helmet",
+    "category": "Accessories",
+    "type": "helmet",
+    "color": "#789171",
+    "wash": "#e2e9df",
+    "spec": "Adjustable fit · Vented shell",
+    "price": 1990,
+    "mrp": 2490,
+    "emiAvailable": false,
+    "series": "Riding gear",
+    "colors": [
+      {
+        "key": "",
+        "name": "Olive",
+        "paints": [
+          "#789171"
+        ]
+      }
+    ]
+  }
+]

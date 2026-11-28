@@ -1,0 +1,20 @@
+[
+  {
+    "path": "/bikes/mountain-bikes/ridgeway-29",
+    "mobile": "/media/b14a6d6de532.jpg",
+    "desktop": "/media/18cc721a7ce1.jpg",
+    "alt": "Explore Ridgeway 29"
+  },
+  {
+    "path": "/bikes/road-bikes/veloce-r1",
+    "mobile": "/media/efc36fca97f0.jpg",
+    "desktop": "/media/36ef33815504.jpg",
+    "alt": "Explore Veloce R1"
+  },
+  {
+    "path": "/bikes/electric-bikes/volt-trail-e1",
+    "mobile": "/media/ab3323714500.jpg",
+    "desktop": "/media/fbc2aae40865.jpg",
+    "alt": "Explore Volt Trail E1"
+  }
+]

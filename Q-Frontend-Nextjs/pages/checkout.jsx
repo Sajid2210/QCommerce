@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react';
+import { storeProps } from '../lib/store-props';
+import { money, storeRequest } from '../lib/catalog.mjs';
+import { PurchaseLayout, PurchaseStatus, OrderSummary, usePurchase } from '../components/Purchase';
+import PaymentOptions from '../components/PaymentOptions';
+import DeliveryForm from '../components/DeliveryForm';
+import {openGateway} from '../lib/payment-gateway';
+import CartCoupons from '../components/CartCoupons';
+export function getServerSideProps(context) {
+  const { receipt } = context.query;
+  if (typeof receipt === 'string' && /^[a-f0-9-]{36}$/.test(receipt)) {
+    return { redirect: { destination: '/checkout/success?receipt=' + receipt, permanent: false } };
+  }
+  return storeProps(context);
+}
+
+function showReceipt(id) {
+  sessionStorage.removeItem('quesec.pendingPayment');
+  sessionStorage.removeItem('quesec.checkout');
+  sessionStorage.removeItem('quesec.coupon');
+  location.replace('/checkout/success?receipt=' + encodeURIComponent(id));
+}
+
+export default function Checkout() {
+  const purchase = usePurchase();
+  const [account,setAccount]=useState(null);
+  const [address, setAddress] = useState(undefined),
+    [editing, setEditing] = useState(false),
+    [loadError, setLoadError] = useState('');
+  const [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const lock = useRef(false),
+    editButton = useRef(null);
+  const [payment, setPayment] = useState('cod');
+  const [attempt,setAttempt]=useState('');
+  const gatewayProof=useRef(null);
+  const [lastAttempt,setLastAttempt]=useState('');
+  const [checking,setChecking]=useState(false);
+  const [refreshCheck,setRefreshCheck]=useState(0);
+  const total=purchase.subtotal-(purchase.coupon?.discount||0);
+  const advance=Math.round(total*20)/100;
+  const onlinePayment = payment !== 'cod' && total > 0;
+  const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay', semi: 'Razorpay'}[payment];
+  const orderLabel = onlinePayment
+    ? `Pay ${money(payment === 'semi' ? advance : total)} with ${gatewayName}`
+    : total === 0 ? 'Place order' : 'Place COD order';
+  useEffect(()=>{
+    const returning=new URLSearchParams(location.search).get('payment') || sessionStorage.getItem('quesec.pendingPayment');
+    if(returning && /^[a-f0-9]{24}$/.test(returning))setAttempt(returning);
+  },[]);
+  useEffect(()=>{
+    if(!attempt)return;
+    let active=true,timer,tries=0;
+    setChecking(true);
+    async function verify(){
+      try{
+        const result=await storeRequest('payments/check',{id:attempt,proof:gatewayProof.current?.id===attempt?gatewayProof.current.proof:undefined});
+        if(!active)return;
+        if(result.status==='paid'){
+          showReceipt(result.receipt);return;
+        }
+        if(result.status==='failed'){
+          sessionStorage.removeItem('quesec.pendingPayment');
+          sessionStorage.removeItem('quesec.checkout');
+          location.replace('/checkout/failed');return;
+        }
+        if(++tries<5){timer=setTimeout(verify,3000);return}
+        setError('Payment is awaiting confirmation. If money was debited, check its status before paying again.');
+      }catch(err){if(active)setError(err.message)}
+      if(active)setChecking(false);
+    }
+    verify();return ()=>{active=false;clearTimeout(timer)};
+  },[attempt,refreshCheck]);
+  const hasItems = purchase.items.length > 0;
+  useEffect(() => {
+    if (!hasItems) return;
+    let active = true;
+    Promise.all([storeRequest('address'),storeRequest('customer')])
+      .then(([a,customer]) => {
+        if (active){
+          setAccount(customer.email);
+          setAddress(a);
+          if(customer.email && a && a.email!==customer.email)setEditing(true);
+        }
+      })
+      .catch((e) => {
+        if (active) setLoadError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasItems]);
+  function endEdit(saved) {
+    setAddress(saved);
+    setEditing(false);
+    setError('');
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
+  async function placeOrder() {
+    if ((account && account!==address?.email) || lock.current || !purchase.ready || !address) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    let redirecting = false;
+    try {
+      let requestKey = sessionStorage.getItem('quesec.checkout');
+      if (!requestKey) {
+        requestKey = crypto.randomUUID();
+        sessionStorage.setItem('quesec.checkout', requestKey);
+      }
+      const payload = {
+        useSavedAddress: true,
+        delivery: address,
+        coupon: purchase.coupon?.code,
+        requestKey,
+        expectedCart: purchase.cart,
+        expectedTotal: purchase.subtotal - (purchase.coupon?.discount || 0),
+      };
+      if(onlinePayment){
+        const started=await storeRequest('payments/start',{...payload,method:payment});
+        if(started.receipt){showReceipt(started.receipt);redirecting=true;return}
+        sessionStorage.setItem('quesec.pendingPayment',started.id);
+        const outcome=await openGateway(started.gateway);
+        redirecting = outcome === 'redirect';
+        if(outcome==='failed')setAttempt(started.id);
+        if(outcome?.proof){gatewayProof.current={id:started.id,proof:outcome.proof};setAttempt(started.id)}
+        if(outcome==='dismissed'){
+          sessionStorage.removeItem('quesec.pendingPayment');
+          setError('Payment window closed. Check your payment status if money was debited.');
+          setLastAttempt(started.id);
+        }
+        return;
+      }
+      const result=await storeRequest('orders',payload);
+      showReceipt(result.id);
+      redirecting = true;
+    } catch (e) {
+      if(e.message.includes('Start a new payment attempt'))sessionStorage.removeItem('quesec.checkout');
+      setError(e.message);
+    } finally {
+      if (!redirecting) {
+        lock.current = false;
+        setBusy(false);
+      }
+    }
+  }
+  let body;
+  if(attempt)body=<section className="purchase-card">
+    <h2>Payment status</h2><p role="status">{checking?'Checking your payment…':error}</p>
+    <button className="primary" disabled={checking} onClick={()=>setRefreshCheck(v=>v+1)}>Check status</button>
+    {!checking && <button className="textbtn" onClick={()=>{
+      sessionStorage.removeItem('quesec.pendingPayment');window.history.replaceState(window.history.state,'','/checkout');
+      setLastAttempt(attempt);setAttempt('');setError('');
+    }}>Return to checkout</button>}
+  </section>;
+  else if (purchase.error || loadError || !purchase.ready || !hasItems || address === undefined)
+    body = <PurchaseStatus error={purchase.error || loadError} empty={!!purchase.cart && !hasItems} />;
+  else
+    body = (
+      <>
+        {address?.email && (
+          <div className="purchase-layout">
+            <div className="checkout-details">
+            <section className="purchase-card" id="checkout">
+              <h2>Delivery address</h2>
+              <button
+                className="textbtn"
+                id="editDelivery"
+                ref={editButton}
+                disabled={busy}
+                onClick={() => setEditing(true)}
+              >
+                Edit address
+              </button>
+              <address>
+                <strong>{address.name}</strong>
+                <div>{[address.address, address.city, address.state, address.pin].filter(Boolean).join(', ')}</div>
+                <div>{address.phone}</div>
+                <div>{address.email}</div>
+              </address>
+            </section>
+            <PaymentOptions advance={advance} balance={total-advance} selected={payment} busy={busy} onChange={setPayment} />
+            </div>
+            <div className="checkout-sidebar">
+            <CartCoupons purchase={purchase} busy={busy} collapsible />
+            <OrderSummary purchase={purchase} showItems>
+              {payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
+              <p className="checkout-consent">By placing your order, you agree to our Terms and Conditions and Privacy Policy.</p>
+              <button className="primary wide" disabled={busy} onClick={placeOrder}>
+                {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
+              </button>
+              <p id="orderError" role="alert">
+                {error}
+              </p>
+              {lastAttempt && <button className="textbtn" onClick={()=>setAttempt(lastAttempt)}>Check previous payment</button>}
+              {error && (
+                <a className="textbtn" href="/checkout">
+                  Reload checkout
+                </a>
+              )}
+            </OrderSummary>
+            </div>
+          </div>
+        )}
+        {(!address?.email || editing) && (
+          <DeliveryForm account={account} onVerified={setAccount} address={address} onSave={endEdit} onCancel={() => account && account!==address?.email ? location.assign('/cart') : endEdit(address)} />
+        )}
+      </>
+    );
+  return (
+    <PurchaseLayout checkout>
+      {body}
+    </PurchaseLayout>
+  );
+}

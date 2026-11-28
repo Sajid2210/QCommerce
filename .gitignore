@@ -1,0 +1,23 @@
+# Track only the two application folders at the project root.
+/*
+!/.gitignore
+!/Q-Backend-Nodejs/
+!/Q-Frontend-Nextjs/
+
+.env
+.env.*
+!.env.example
+.data/
+*.sqlite*
+*.db
+*.pem
+*.key
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,87 @@
+{
+  "banners": [
+    {
+      "path": "/bikes/mountain-bikes/ridgeway-29",
+      "mobile": "/media/b14a6d6de532.jpg",
+      "desktop": "/media/18cc721a7ce1.jpg",
+      "alt": "Explore Ridgeway 29",
+      "id": "banner-0"
+    },
+    {
+      "path": "/bikes/road-bikes/veloce-r1",
+      "mobile": "/media/efc36fca97f0.jpg",
+      "desktop": "/media/36ef33815504.jpg",
+      "alt": "Explore Veloce R1",
+      "id": "banner-1"
+    },
+    {
+      "path": "/bikes/electric-bikes/volt-trail-e1",
+      "mobile": "/media/ab3323714500.jpg",
+      "desktop": "/media/fbc2aae40865.jpg",
+      "alt": "Explore Volt Trail E1",
+      "id": "banner-2"
+    }
+  ],
+  "blogs": [
+    {
+      "id": "story-0",
+      "title": "Your first trail ride",
+      "slug": "your-first-trail-ride",
+      "image": "/media/18cc721a7ce1.jpg",
+      "mobile": "/media/b14a6d6de532.jpg",
+      "category": "Mountain",
+      "summary": "A familiar route looks different once the pavement ends.",
+      "details": "Start with a short, familiar loop so you can enjoy the change in terrain. Look at the surface before choosing your route. packed gravel feels different from loose stones or soft earth.\n\nAfter the ride, note which stretches you enjoyed most. That little record is a better starting point for your next route than distance alone.",
+      "status": "Published",
+      "featured": true
+    },
+    {
+      "id": "story-1",
+      "title": "Find a road loop worth repeating",
+      "slug": "find-a-road-loop-worth-repeating",
+      "image": "/media/36ef33815504.jpg",
+      "mobile": "/media/efc36fca97f0.jpg",
+      "category": "Road",
+      "summary": "Build a weekend route around one place you want to visit.",
+      "details": "Pick a destination you actually want to reach: a lakeside bench, a bakery or a quiet village road. Then map a return leg that gives you a different view.\n\nRide the loop once without chasing a time. Where did you slow down to look around? Where did the traffic break the rhythm? Adjust those stretches and save the revised route.",
+      "status": "Published",
+      "featured": true
+    },
+    {
+      "id": "story-2",
+      "title": "Make the commute your own",
+      "slug": "make-the-commute-your-own",
+      "image": "/media/fbc2aae40865.jpg",
+      "mobile": "/media/ab3323714500.jpg",
+      "category": "City",
+      "summary": "Small route choices can change the feel of an everyday ride.",
+      "details": "Try your work route on a quiet day first. Include the final few minutes in your plan: where you will leave the bike, how far you will walk and what you need to carry inside.\n\nOn the way back, explore a quieter parallel street. The route you enjoy repeating may be a little longer than the shortest line on the map.",
+      "status": "Published",
+      "featured": true
+    },
+    {
+      "id": "story-3",
+      "title": "Get to know pedal assist",
+      "slug": "get-to-know-pedal-assist",
+      "image": "/media/fbc2aae40865.jpg",
+      "mobile": "/media/ab3323714500.jpg",
+      "category": "Electric",
+      "summary": "Use one familiar stretch to compare assistance settings.",
+      "details": "Choose a short route you know and try a different assist level on each lap. Notice the difference when starting from a stop, riding into the wind and taking a gentle rise.\n\nKeep a note of the setting you prefer on each stretch. Over several rides, compare battery use on your own routes before planning longer outings.",
+      "status": "Published",
+      "featured": true
+    },
+    {
+      "id": "story-4",
+      "title": "Keep a simple ride journal",
+      "slug": "keep-a-simple-ride-journal",
+      "image": "/media/18cc721a7ce1.jpg",
+      "mobile": "/media/b14a6d6de532.jpg",
+      "category": "Ride notes",
+      "summary": "Three lines are enough to remember your best rides.",
+      "details": "When you get home, write down where you went, one thing you noticed and one thing you would change. A useful ride note can be as short as ?north loop, kingfisher by the bridge, take the quieter lane back.?\n\nAfter a few weeks, look for the routes you keep describing fondly. Put those on a short list for the next morning when you feel like riding but cannot decide where.",
+      "status": "Published",
+      "featured": true
+    }
+  ]
+}

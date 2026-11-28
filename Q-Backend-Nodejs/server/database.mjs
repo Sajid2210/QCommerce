@@ -1,0 +1,70 @@
+import {initializeCustomers} from './customers.mjs';
+import {initializeCoupons} from './cart-offers.mjs';
+import {initializeCatalog} from './catalog-management.mjs';
+import {initializeContent} from './content.mjs';
+import { readFile } from 'node:fs/promises';
+
+export async function initialize(db) {
+  const catalog = JSON.parse(await readFile(new URL('./catalog.json', import.meta.url), 'utf8'));
+  await db.transaction(async sql => {
+    for (const statement of [
+      'CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, data TEXT NOT NULL, price INTEGER NOT NULL CHECK(price >= 0), stock INTEGER NOT NULL CHECK(stock >= 0))',
+      'CREATE TABLE IF NOT EXISTS carts (id TEXT PRIMARY KEY)',
+      'CREATE TABLE IF NOT EXISTS product_questions (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, phone TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS product_reviews (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, half_stars INTEGER NOT NULL CHECK(half_stars BETWEEN 1 AND 10), created_at TEXT NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS product_reviews_recent ON product_reviews(product, created_at DESC)',
+      'CREATE TABLE IF NOT EXISTS delivery_addresses (cart TEXT PRIMARY KEY REFERENCES carts(id) ON DELETE CASCADE, data TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS cart_imports (cart TEXT PRIMARY KEY REFERENCES carts(id))',
+      'CREATE TABLE IF NOT EXISTS cart_items (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart, product))',
+      'CREATE TABLE IF NOT EXISTS purchases (id TEXT PRIMARY KEY, cart TEXT NOT NULL REFERENCES carts(id), request_key TEXT NOT NULL, placed_at TEXT NOT NULL, total INTEGER NOT NULL, shipping TEXT NOT NULL, items TEXT NOT NULL, UNIQUE(cart,request_key))',
+      'CREATE TABLE IF NOT EXISTS payment_attempts (id TEXT PRIMARY KEY,cart TEXT NOT NULL REFERENCES carts(id),request_key TEXT NOT NULL,method TEXT NOT NULL,amount INTEGER NOT NULL,snapshot TEXT NOT NULL,gateway TEXT NOT NULL,status TEXT NOT NULL,placed TEXT,created BIGINT NOT NULL,next_check BIGINT NOT NULL,UNIQUE(cart,request_key,method))',
+      'CREATE INDEX IF NOT EXISTS pending_payment_checks ON payment_attempts(status,next_check)',
+      'CREATE TABLE IF NOT EXISTS order_email_queue (purchase TEXT PRIMARY KEY REFERENCES purchases(id),next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS fulfillment (purchase TEXT PRIMARY KEY REFERENCES purchases(id), status TEXT NOT NULL)'
+    ]) await sql(statement);
+    await sql("CREATE TABLE IF NOT EXISTS cart_lines (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), color TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart,product,color))");
+    await sql('CREATE TABLE IF NOT EXISTS store_migrations (name TEXT PRIMARY KEY)');
+    const migration = await sql("INSERT INTO store_migrations(name) VALUES('cart-colors') ON CONFLICT(name) DO NOTHING RETURNING name");
+    if (migration.length) await sql("INSERT INTO cart_lines(cart,product,quantity) SELECT cart,product,quantity FROM cart_items");
+    const seedCatalog = await sql("INSERT INTO store_migrations(name) VALUES('initial-product-catalog') ON CONFLICT(name) DO NOTHING RETURNING name");
+    for (const p of catalog) {
+      if (seedCatalog.length) await sql('INSERT INTO products(id,data,price,stock) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',[p.id,JSON.stringify(p),p.price,12]);
+      const [row] = await sql('SELECT data FROM products WHERE id=?',[p.id]);
+      if (!row) continue;
+      const stored = JSON.parse(row.data);
+      if (stored.name !== p.name || ('mrp' in stored && 'emiAvailable' in stored && 'colors' in stored)) continue;
+      const updated = {mrp:p.mrp, emiAvailable:p.emiAvailable, colors:p.colors, ...stored};
+      await sql('UPDATE products SET data=? WHERE id=? AND data=?',[JSON.stringify(updated),p.id,row.data]);
+    }
+    await initializeContent(sql,catalog);
+    await initializeCatalog(sql);
+    await initializeCoupons(sql);
+    await initializeCustomers(sql);
+  });
+}
+
+export async function postgres(url) {
+  if (!url) throw new Error('DATABASE_URL is required');
+  const { MikroORM } = await import('@mikro-orm/postgresql');
+  const orm = await MikroORM.init({ clientUrl:url, entities:[], discovery:{warnWhenNoEntities:false}, allowGlobalContext:false });
+  const run = em => (query,params=[]) => em.getConnection().execute(query,params,'all',em.getTransactionContext());
+  return {sql:run(orm.em),transaction:fn=>orm.em.fork().transactional(em=>fn(run(em))),close:()=>orm.close(true)};
+}
+
+export async function sqlite(filename) {
+  const {DatabaseSync}=await import('node:sqlite');
+  const conn=new DatabaseSync(filename);
+  conn.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000');
+  const run=(query,params=[])=>conn.prepare(query).all(...params);
+  let tail=Promise.resolve();
+  function schedule(job){const next=tail.then(job);tail=next.catch(()=>{});return next}
+  return {
+    sql:(query,params)=>schedule(()=>run(query,params)),
+    transaction:fn=>schedule(async()=>{
+      conn.exec('BEGIN IMMEDIATE');
+      try{const result=await fn(run);conn.exec('COMMIT');return result}
+      catch(error){conn.exec('ROLLBACK');throw error}
+    }),
+    close:()=>conn.close()
+  };
+}

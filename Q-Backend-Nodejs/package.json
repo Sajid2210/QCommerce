@@ -1,0 +1,24 @@
+{
+  "name": "q-backend-nodejs",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server/nest.mjs",
+    "start:local": "node server/local.mjs",
+    "test": "node --test server/*.test.mjs",
+    "admin": "node server/central.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@mikro-orm/core": "6.6.2",
+    "@mikro-orm/postgresql": "6.6.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}
