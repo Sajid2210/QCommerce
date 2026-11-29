@@ -205,6 +205,10 @@ body:has(#shopMenu[open]){overflow:hidden}
 .product-photo{display:block;width:100%;height:auto;object-fit:contain;mix-blend-mode:multiply}
 .picture .product-photo{height:100%}
 .feature-image .product-photo{max-height:100%}
+@media(min-width:761px){
+ .feature-card .feature-image>a{position:absolute;inset:0}
+ .feature-card .feature-image .product-photo{height:100%;object-fit:contain;object-position:center bottom}
+}
 
 .category-shelf{--shelf-space:clamp(16px,2vw,28px);padding:var(--shelf-space) clamp(16px,5vw,96px)}
 .featured,.category-shelf,.category-campaign,.journey,.blog-shelf,.contact-section,.why-quesec{background:linear-gradient(var(--bg-page),var(--bg-surface))}

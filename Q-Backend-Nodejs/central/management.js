@@ -14,7 +14,34 @@ function drawManager(){
     const rows=admins
       ? table(['Admin ID','Username',''],data.admins.map(a=>'<tr><td>'+safe(a.id)+'</td><td>'+safe(a.username)+'</td><td>'+(a.id===data.currentAdmin?'Current account':button('Delete','data-admin-delete="'+a.id+'"'))+'</td></tr>'),'No admin users.')
       : table(['First name','Email','Customer ID'],data.customers.map(c=>'<tr><td>'+safe(c.firstName||'—')+'</td><td>'+safe(c.email)+'</td><td>'+safe(c.id)+'</td></tr>'),'No customer accounts yet.');
-    $('content').innerHTML=html+box(admins?'Admin users':'Customers',admins?button('Add admin','data-admin-add'):'',rows);
+    const createForm=admins?`<form id="newAdmin" class="review-form admin-create" method="post" hidden>
+      <label>Username<input name="username" maxlength="80" required autocomplete="off"></label>
+      <label>Password<input type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+      <p class="error" id="adminCreateError" role="alert"></p>
+      <button class="primary" type="submit">Create admin</button></form>`:'';
+    const add=admins?button('Add admin','id="addAdmin" aria-controls="newAdmin" aria-expanded="false"'):'';
+    $('content').innerHTML=html+box(admins?'Admin users':'Customers',add,createForm+rows);
+    if(admins){
+      const toggle=$('addAdmin'),form=$('newAdmin'),error=$('adminCreateError');
+      toggle.onclick=()=>{
+        form.hidden=!form.hidden;
+        toggle.setAttribute('aria-expanded',String(!form.hidden));
+        toggle.textContent=form.hidden?'Add admin':'Cancel';
+        if(form.hidden){form.reset();error.textContent=''}else form.elements.username.focus();
+      };
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const submit=form.querySelector('[type=submit]');
+        if(submit.disabled)return;
+        submit.disabled=true;toggle.disabled=true;error.textContent='';
+        try{
+          await api('accounts',{action:'add',...Object.fromEntries(new FormData(form))});
+          form.reset();form.hidden=true;
+          await refresh();$('notice').textContent='Admin created.';
+        }catch(err){(form.isConnected&&!form.hidden?error:$('notice')).textContent=err.message}
+        finally{submit.disabled=false;toggle.disabled=false}
+      };
+    }
     return;
   }
   if(managerTab==='categories')html+='<nav class="tabs">'+[['categories','All Categories'],['homepageOrder','Homepage Order']].map(([k,l])=>button(l,'data-cat-tab="'+k+'" aria-pressed="'+(categoryTab===k)+'"')).join('')+'</nav>';
@@ -220,16 +247,6 @@ document.addEventListener('dragend',()=>{dragged=null});
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('#content button');if(!btn)return;
   const d=btn.dataset,kind=managerTab;
-  if(d.adminAdd!==undefined){
-    open('Add admin','<form id="newAdmin" class="review-form"><label>Username<input name="username" maxlength="80" required autocomplete="off"></label><label>Password<input type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label><button class="primary">Create admin</button></form>');
-    $('newAdmin').onsubmit=async event=>{
-      event.preventDefault();const form=event.currentTarget,submit=form.querySelector('button');
-      if(submit.disabled)return;submit.disabled=true;
-      try{await api('accounts',{action:'add',...Object.fromEntries(new FormData(form))});form.reset();$('dialog').close();await refresh();$('notice').textContent='Admin created.'}
-      catch(err){$('formError').textContent=err.message}finally{submit.disabled=false}
-    };
-    return;
-  }
   if(d.adminDelete){
     const admin=data.admins.find(a=>a.id===Number(d.adminDelete));
     if(admin&&confirm('Delete admin '+admin.username+' and revoke access?')){
