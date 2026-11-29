@@ -1,3 +1,4 @@
+import Breadcrumb from './Breadcrumb';
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { money } from '../lib/catalog.mjs';
@@ -28,7 +29,7 @@ function Product({ p, products, reviews, content }) {
     models = p.seriesId?[]:products.filter((m) => !m.seriesId && m.stock>0 && m.categoryId === p.categoryId && m.type === p.type);
   const category=content.categories.find(c=>c.id===p.categoryId);
   const parent=content.categories.find(c=>c.id===category?.parent);
-  const collection=category?.parent==='bikes' && !/bikes$/i.test(category.title)?category.title+' Bikes':category.title;
+  const collection=category?.title || p.category;
   const series=content.series?.find(s=>s.id===p.seriesId);
   const group=content.groups?.find(g=>g.ids.includes(p.id));
   const specs = series?.bullets ?? p.spec.split(/\s*[·•]\s*/).filter(Boolean);
@@ -41,12 +42,12 @@ function Product({ p, products, reviews, content }) {
       <Head>
         <title>{`${p.name} | Quesec Bikes`}</title>
       </Head>
-      <nav className="category-crumbs" aria-label="Breadcrumb">
+      <Breadcrumb>
         <a href="/">Home</a> /{' '}
         {parent && <><a href={'/'+parent.slug}>{parent.title}</a> / </>}
         <a href={p.collectionPath}>{collection}</a>{' '}
         / <span aria-current="page">{p.name}</span>
-      </nav>
+      </Breadcrumb>
       <div className="pdp-layout">
         <ProductGallery p={p} />
         <section className="pdp-summary">

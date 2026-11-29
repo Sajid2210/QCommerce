@@ -1,4 +1,4 @@
-import {listImages,deleteImage} from './media-manager.mjs';
+import {listImages,deleteImage,bundledImageType} from './media-manager.mjs';
 import {importDriveImage} from './drive-images.mjs';
 import {importProducts,mutate,upload,serveMedia} from './content.mjs';
 import {localDatabasePath} from './paths.mjs';
@@ -17,7 +17,8 @@ const steps=['Placed','Packed','Shipped','Delivered'];
 async function account(db,show){
   await db.transaction(async sql=>{
     await sql('CREATE TABLE IF NOT EXISTS central_account (id INTEGER PRIMARY KEY, username TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL)');
-    if((await sql('SELECT id FROM central_account WHERE id=1')).length)return;
+    await sql('CREATE UNIQUE INDEX IF NOT EXISTS central_username ON central_account(username)');
+    if((await sql('SELECT id FROM central_account LIMIT 1')).length)return;
     const username='qc-'+randomBytes(5).toString('hex'),password=randomBytes(18).toString('base64url');
     const salt=randomBytes(16).toString('hex');
     const hash=scryptSync(password,salt,64).toString('hex');
@@ -81,8 +82,8 @@ export async function centralHandler(db,origin,onCreate){
       if(req.method==='GET' && assets.has(path)){
         const [file,mime]=assets.get(path);res.setHeader('Content-Type',mime+'; charset=utf-8');res.end(await readFile(new URL('../central/'+file,import.meta.url)));return;
       }
-      if(req.method==='GET' && (/^\/media\/[\w-]+\.jpg$/.test(path)||path==='/media/quesec-logo-desktop.png')){
-        res.setHeader('Content-Type',path.endsWith('.png')?'image/png':'image/jpeg');
+      if(req.method==='GET' && bundledImageType(path)){
+        res.setHeader('Content-Type',bundledImageType(path));
         res.end(await readFile(new URL('../../Q-Frontend-Nextjs/public'+path,import.meta.url)));return;
       }
       if(req.method==='GET' && /^\/api\/media\/[a-f0-9]{64}$/.test(path)){await serveMedia(db,path.slice(11),res);return}
@@ -94,7 +95,7 @@ export async function centralHandler(db,origin,onCreate){
         if(!body || typeof body!=='object')bad(400,'Invalid request.');
       }
       const now=Date.now();
-      for(const [k,t] of sessions)if(t<=now)sessions.delete(k);
+      for(const [k,t] of sessions)if(t.expires<=now)sessions.delete(k);
       for(const [k,a] of attempts)if(a.until<=now)attempts.delete(k);
       const token=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       let result;
@@ -103,13 +104,14 @@ export async function centralHandler(db,origin,onCreate){
         const a=attempts.get(ip)??{count:0,until:now+300000};
         if(a.count>=8)bad(429,'Please try again in five minutes.');
         a.count++;attempts.set(ip,a);
-        const [user]=await db.sql('SELECT * FROM central_account WHERE id=1');
-        const hash=scryptSync(String(body.password??''),user.salt,64);
-        if(!timingSafeEqual(hash,Buffer.from(user.hash,'hex'))||user.username!==body.username)bad(401,'Incorrect ID or password.');
+        const [user]=await db.sql('SELECT * FROM central_account WHERE username=?',[String(body.username??'')]);
+        const hash=scryptSync(String(body.password??''),user?.salt??'unknown-account',64);
+        if(!user||!timingSafeEqual(hash,Buffer.from(user.hash,'hex')))bad(401,'Incorrect ID or password.');
         attempts.delete(ip);
-        const key=randomBytes(32).toString('hex');sessions.set(key,now+4*3600000);result={token:key};
+        const key=randomBytes(32).toString('hex');sessions.set(key,{id:user.id,salt:user.salt,expires:now+4*3600000});result={token:key};
       }else{
-        if(!sessions.has(token))bad(401,'Sign in to Q-central.');
+        const session=sessions.get(token);
+        if(!session||!(await db.sql('SELECT id FROM central_account WHERE id=? AND salt=?',[session.id,session.salt])).length)bad(401,'Sign in to Q-central.');
         if(req.method==='GET' && path==='/admin/data'){
           const {content,products}=await shop.storefront(true);
           const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase ORDER BY p.placed_at DESC,p.id DESC");
@@ -123,7 +125,25 @@ export async function centralHandler(db,origin,onCreate){
           }
           const customers=(await db.sql('SELECT id,email FROM customers ORDER BY email')).map(c=>({...c,firstName:firstNames.get(c.id)||''}));
           const admins=await db.sql('SELECT id,username FROM central_account ORDER BY id');
-          result={...content,products,coupons,orders,customers,admins};
+          result={...content,products,coupons,orders,customers,admins,currentAdmin:session.id};
+        }else if(req.method==='POST' && path==='/admin/accounts'){
+          result=await db.transaction(async sql=>{
+            await sql('UPDATE store_content SET id=id WHERE id=1');
+            if(!(await sql('SELECT id FROM central_account WHERE id=? AND salt=?',[session.id,session.salt])).length)bad(401,'Sign in to Q-central.');
+            if(body.action==='delete'){
+              if(!Number.isSafeInteger(body.id)||body.id===session.id)bad(400,'Sign in as another admin to delete this account.');
+              const removed=await sql('DELETE FROM central_account WHERE id=? AND username=? RETURNING id',[body.id,body.username]);
+              if(!removed.length)bad(409,'Admin user changed. Refresh the list.');
+            }else{
+              const username=String(body.username??'').trim();
+              if(body.action!=='add'||!username||username.length>80||typeof body.password!=='string'||body.password.length<8||body.password.length>256)bad(400,'Enter a username and a password of 8 to 256 characters.');
+              const salt=randomBytes(16).toString('hex'),hash=scryptSync(body.password,salt,64).toString('hex');
+              const [row]=await sql('SELECT MAX(id) AS last FROM central_account');
+              const added=await sql('INSERT INTO central_account(id,username,salt,hash) VALUES(?,?,?,?) ON CONFLICT(username) DO NOTHING RETURNING id',[Number(row.last)+1,username,salt,hash]);
+              if(!added.length)bad(409,'Username already exists.');
+            }
+            return {ok:true};
+          });
         }else if(req.method==='GET' && path==='/admin/images'){result=await listImages(db);
         }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id);
         }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');

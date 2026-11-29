@@ -169,12 +169,8 @@ body:has(#shopMenu[open]){overflow:hidden}
 .feature-copy h3{font:700 1rem/1.44 var(--font-ui);margin:0}
 .feature-copy p{font:var(--type-body-small);color:var(--text-muted);margin:3px 0 0}
 .feature-image{position:relative;display:grid;align-items:center;min-height:180px;aspect-ratio:1.55}
-.feature-image>a{display:block;margin:0 35px 0 8px}
+.feature-image>a{display:block;margin:0 4px}
 .feature-image svg{width:100%;display:block}
-.feature-swatches{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;padding:3px 0;border-radius:4px;background:var(--bg-page)}
-.feature-swatches button{width:32px;height:34px;display:grid;place-items:center}
-.feature-swatches button:after{content:"";width:18px;height:18px;border-radius:3px;background:var(--paint);border:2px solid white}
-.feature-swatches [aria-pressed=true]:after{outline:2px solid var(--action-primary)}
 .feature-specs{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:7px 20px;padding:10px 20px 18px;color:var(--text-body);font:var(--type-body-small)}
 .feature-specs span{display:flex;align-items:center;gap:7px}
 .feature-specs span:before{content:"";width:5px;height:5px;background:var(--action-primary);transform:skew(-14deg)}
@@ -759,13 +755,14 @@ footer button{color:inherit}
 .email-verification p,.account-order small{font:var(--type-body-small);overflow-wrap:anywhere}
 .account-order{padding:12px 0;border-top:1px solid var(--border-default)}
 .whatsapp-help{position:fixed;right:clamp(16px,2vw,32px);bottom:24px;z-index:19;display:grid;justify-items:center;gap:5px}
-.whatsapp-help span{background:var(--brand-ink);color:white;border-radius:6px;padding:3px 9px;font:var(--type-label)}
+.whatsapp-help .help-label{background:var(--brand-ink);color:white;border-radius:6px;padding:3px 9px;font:var(--type-label)}
 .whatsapp-help img{box-sizing:border-box;background:#fff;padding:7px;border-radius:50%;box-shadow:0 3px 12px #0003;animation:help-nudge 6s ease-in-out infinite}
 @keyframes help-nudge{0%,10%,100%{transform:none}4%{transform:rotate(-7deg)}7%{transform:rotate(5deg)}}
 .mobile-buy-bar{display:none}
 @media(max-width:760px){
  .whatsapp-help{display:none}
  .whatsapp-help.product-help{display:grid;bottom:calc(76px + env(safe-area-inset-bottom));right:12px}
+ .whatsapp-help .help-label{width:max-content;background:rgba(255,255,255,.68);color:var(--brand-ink);padding:0 2px;border-radius:3px;font-size:.9375rem;line-height:1.2;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
  .mobile-buy-bar{position:fixed;inset:auto 0 0;z-index:20;display:block;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg-surface);border-top:1px solid var(--border-default);transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility .2s}
  .mobile-buy-bar[data-visible=true]{visibility:visible;transform:none}
  body:has(.mobile-buy-bar){padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -784,3 +781,24 @@ footer button{color:inherit}
 .result-card dt{flex-shrink:0}
 .result-actions{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px}
 .result-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+#productArt{aspect-ratio:1;flex:0 0 auto}
+#productArt img{padding:3px}
+.checkout-footer.cart-footer{display:flex}
+.final-total small,.final-total del{font-size:.75em;font-weight:500}.final-total del{color:var(--text-muted)}
+.whatsapp-help .help-text{display:block;animation:help-type 4s steps(10,end) infinite}
+@keyframes help-type{0%,10%{clip-path:inset(0 100% 0 0)}65%,100%{clip-path:inset(0)}}
+.crumb-track{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+@media(max-width:760px){
+ .category-crumbs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;min-width:0}
+ .crumb-track{flex:none;flex-wrap:nowrap;white-space:nowrap;gap:2px}
+ .category-crumbs[data-overflow] .crumb-track{animation:crumb-pan 9s ease-in-out infinite alternate-reverse}
+ .category-crumbs:focus-within .crumb-track,.category-crumbs:active .crumb-track{animation:none}
+}
+@keyframes crumb-pan{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--crumb-shift))}}
+@media(prefers-reduced-motion:reduce){.whatsapp-help .help-text,.category-crumbs[data-overflow] .crumb-track{animation:none}}
+
+.delivery-contact-line{overflow-wrap:anywhere}
+@media(max-width:720px){
+  body:has(#purchasePage[data-route="/checkout"]) .store-header{position:static;transform:none}
+  #purchasePage[data-route="/checkout"] .category-crumbs{position:static}
+}

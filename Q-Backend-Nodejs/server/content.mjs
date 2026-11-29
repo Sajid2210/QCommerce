@@ -126,6 +126,35 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
       const current=kind==='homepageOrder'?c[kind]:c[kind].map(r=>r.id);
       check(Array.isArray(ids)&&JSON.stringify(current)===JSON.stringify(previous)&&ids.length===current.length&&new Set(ids).size===ids.length&&ids.every(id=>current.includes(id)),'List changed. Reload before reordering.');
       c[kind]=kind==='homepageOrder'?ids:ids.map(id=>c[kind].find(r=>r.id===id));
+    }else if(action==='delete' && ['products','categories'].includes(kind)){
+      const routeKey=(kind==='products'?'product:':'category:')+id;
+      const removedPath=oldRoutes.get(routeKey);
+      check(removedPath,'This item has already been deleted.');
+      let destination='/catalog';
+      if(kind==='products'){
+        const product=products.find(p=>p.id===id);
+        check(product,'Product unavailable.');
+        destination=categoryPath(c.categories.find(cat=>cat.id===product.categoryId),c.categories);
+        c.lastProductId=Math.max(c.lastProductId??-1,rows.at(-1).id);
+        const group=c.groups.find(g=>g.ids.includes(id));
+        await sql('DELETE FROM cart_items WHERE product=?',[id]);
+        await sql('DELETE FROM cart_lines WHERE product=?',[id]);
+        await sql('DELETE FROM product_identity WHERE product=?',[id]);
+        if(group && group.ids.length<=2)await sql('DELETE FROM variation_groups WHERE id=?',[group.id]);
+        await sql('DELETE FROM products WHERE id=?',[id]);
+      }else{
+        const cat=c.categories.find(item=>item.id===id);
+        check(cat,'Category unavailable.');
+        check(!c.categories.some(item=>item.parent===id),'Move or delete its subcategories first.');
+        check(!products.some(p=>p.categoryId===id),'Move or delete products in this category first.');
+        if(cat.parent)destination=categoryPath(c.categories.find(item=>item.id===cat.parent),c.categories);
+        c.categories=c.categories.filter(item=>item.id!==id);
+        c.homepageOrder=c.homepageOrder.filter(key=>key!==id);
+        if(c.footerCategoryIds)c.footerCategoryIds=c.footerCategoryIds.filter(key=>key!==id);
+        await sql('DELETE FROM cart_coupons WHERE category_id=?',[id]);
+      }
+      for(const slide of [...c.banners,...c.promos])if(slide.path===removedPath)slide.path=destination;
+      for(const alias of Object.keys(c.redirects||{}))if(c.redirects[alias]===removedPath)delete c.redirects[alias];
     }else if(action==='delete'){
       check(['promos','banners'].includes(kind)&&c[kind].some(r=>r.id===id),'Slide unavailable.');
       c[kind]=c[kind].filter(r=>r.id!==id);
@@ -140,7 +169,7 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
       if(kind==='products'){
         const old=rows.find(row=>row.id===id);
         check(id==null||old,'Product unavailable.');
-        const original=old?JSON.parse(old.data):{id:(rows.at(-1)?.id??-1)+1,spec:'',series:'',colors:[],featured:false,bestSeller:false};
+        const original=old?JSON.parse(old.data):{id:Math.max(c.lastProductId??-1,rows.at(-1)?.id??-1)+1,spec:'',series:'',colors:[],featured:false,bestSeller:false};
         if(old && inventory){
           if('stock' in fields)check(inventory.stock===old.stock,'Stock changed. Reopen the product before saving stock.');
           if('sale' in fields||'mrp' in fields)check(inventory.price===old.price&&inventory.mrp===original.mrp,'Pricing changed. Reopen the product before saving prices.');

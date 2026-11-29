@@ -1,3 +1,4 @@
+import Breadcrumb from './Breadcrumb';
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from './Storefront';
@@ -21,7 +22,7 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
       <Head>
         <title>{`${confirmed ? 'Order confirmed' : title} | Quesec Bikes`}</title>
       </Head>
-      <nav className="category-crumbs" aria-label="Breadcrumb">
+      <Breadcrumb>
         <a href="/">Home</a> /{' '}
         {checkout && (
           <>
@@ -29,7 +30,7 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
           </>
         )}
         <span aria-current="page">{title}</span>
-      </nav>
+      </Breadcrumb>
       {confirmed && <h1>Order confirmed</h1>}
       <div id="purchaseBody">{children}</div>
     </main>
@@ -146,6 +147,7 @@ export function PurchaseRow({ item, change, busy }) {
 }
 export function OrderSummary({ purchase, children, showItems = false }) {
   const { subtotal, coupon, items } = purchase;
+  const fullTotal=items.reduce((sum,{product,qty})=>sum+(product.mrp??product.price)*qty,0);
   const [expanded, setExpanded] = useState(false);
   const summary = useRef(null);
   useEffect(() => {
@@ -181,9 +183,10 @@ export function OrderSummary({ purchase, children, showItems = false }) {
         </>
       )}
       <div className="total">
-        <span>Subtotal</span>
-        <span>{money(subtotal)}</span>
+        <span>Total MRP</span>
+        <span>{money(fullTotal)}</span>
       </div>
+      {fullTotal>subtotal && <div className="total"><span>Product discount</span><span>−{money(fullTotal-subtotal)}</span></div>}
       {coupon && (
         <div className="total">
           <span>Coupon ({coupon.code})</span>
@@ -196,8 +199,8 @@ export function OrderSummary({ purchase, children, showItems = false }) {
       </div>
       </div>
       <div className="total final-total">
-        <strong>Order total</strong>
-        <strong>{money(subtotal - (coupon?.discount || 0))}</strong>
+        <strong>Order total <small>(Inc. of GST)</small></strong>
+        <strong>{fullTotal>subtotal-(coupon?.discount||0) && <del>{money(fullTotal)}</del>} {money(subtotal - (coupon?.discount || 0))}</strong>
       </div>
       {children}
     </section>

@@ -40,9 +40,9 @@ export default function Checkout() {
   const total=purchase.subtotal-(purchase.coupon?.discount||0);
   const advance=Math.round(total*20)/100;
   const onlinePayment = payment !== 'cod' && total > 0;
-  const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay', semi: 'Razorpay'}[payment];
+  const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay'}[payment];
   const orderLabel = onlinePayment
-    ? `Pay ${money(payment === 'semi' ? advance : total)} with ${gatewayName}`
+    ? payment === 'semi' ? `Pay ${money(advance)}` : `Pay ${money(total)} with ${gatewayName}`
     : total === 0 ? 'Place order' : 'Place COD order';
   useEffect(()=>{
     const returning=new URLSearchParams(location.search).get('payment') || sessionStorage.getItem('quesec.pendingPayment');
@@ -175,8 +175,7 @@ export default function Checkout() {
               <address>
                 <strong>{address.name}</strong>
                 <div>{[address.address, address.city, address.state, address.pin].filter(Boolean).join(', ')}</div>
-                <div>{address.phone}</div>
-                <div>{address.email}</div>
+                <div className="delivery-contact-line">{[address.phone, address.email].filter(Boolean).join(' - ')}</div>
               </address>
             </section>
             <PaymentOptions advance={advance} balance={total-advance} selected={payment} busy={busy} onChange={setPayment} />

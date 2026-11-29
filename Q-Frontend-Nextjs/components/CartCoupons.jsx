@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 export default function CartCoupons({ purchase, busy, collapsible = false, desktopOnly = false }) {
   const { coupons, coupon, selectCoupon } = purchase;
+  const hasOffers = coupons.some(c => c.discount > 0);
   const [desktop,setDesktop] = useState(false);
   useEffect(() => {
     if (!desktopOnly) return;
@@ -24,6 +25,7 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
   }, [coupon?.code]);
   useEffect(() => {
     const rail = track.current;
+    if (!rail) return;
     function scrollCards(event) {
       if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
       // Leave native touchpad gestures alone. Translate mouse wheel notches along the rail.
@@ -39,7 +41,7 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
     }
     rail.addEventListener('wheel', scrollCards, { passive: false });
     return () => rail.removeEventListener('wheel', scrollCards);
-  }, []);
+  }, [hasOffers]);
   function apply(code) {
     const offer = coupons.find((c) => c.code === code.trim().toUpperCase());
     if (!offer?.discount) {
@@ -73,7 +75,7 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
         ) : 'Coupons & offers'}
       </h2>
       <div id={canCollapse ? 'checkout-coupons' : undefined} hidden={canCollapse && !expanded}>
-      <div
+      {hasOffers && <div
         ref={track}
         className="pdp-offer-track"
         tabIndex={0}
@@ -97,15 +99,14 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
         }}
       >
         {cards.slice(0, 3)}
-        {cards.length === 0 && <p>No coupons apply to the items in your cart.</p>}
-        {cards.length > 0 && <button
+        <button
           className="pdp-offer pdp-offers-all"
           aria-haspopup="dialog"
           onClick={() => dialog.current.showModal()}
         >
           View all coupons
-        </button>}
-      </div>
+        </button>
+      </div>}
       <dialog
         ref={dialog}
         id="allOffers"

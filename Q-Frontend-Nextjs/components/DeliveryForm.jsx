@@ -9,6 +9,27 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [email,setEmail]=useState(account || address?.email || '');
+  const [pin,setPin]=useState(address?.pin||'');
+  const [locality,setLocality]=useState({city:address?.city||'',state:address?.state||''});
+  const [pinMessage,setPinMessage]=useState('');
+  const edited=useRef(new Set()),lookupNeeded=useRef(!address?.city||!address?.state);
+  function changePin(value){
+    lookupNeeded.current=true;edited.current.clear();setLocality({city:'',state:''});setPinMessage('');setPin(value);
+  }
+  function changePlace(field,value){
+    edited.current.add(field);setLocality(current=>({...current,[field]:value}));
+  }
+  useEffect(()=>{
+    if(!lookupNeeded.current||!/^[1-9]\d{5}$/.test(pin))return;
+    let active=true;
+    setPinMessage('Finding city and state…');
+    storeRequest('pincode/'+pin).then(place=>{
+      if(!active)return;
+      setLocality(current=>({city:edited.current.has('city')?current.city:place.city,state:edited.current.has('state')?current.state:place.state}));
+      setPinMessage('');
+    }).catch(()=>{if(active)setPinMessage('Enter your city and state manually.')});
+    return ()=>{active=false};
+  },[pin]);
   const [matched,setMatched]=useState('');
   useEffect(()=>{
     const target=email.trim().toLowerCase();
@@ -106,7 +127,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
               maxLength={6}
               inputMode="numeric"
               autoComplete="postal-code"
-              defaultValue={address?.pin}
+              value={pin} onChange={e=>changePin(e.target.value)}
               required
             />
           </label>
@@ -116,7 +137,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
               name="city"
               maxLength={100}
               autoComplete="address-level2"
-              defaultValue={address?.city}
+              value={locality.city} onChange={e=>changePlace('city',e.target.value)}
               required
             />
           </label>
@@ -127,10 +148,11 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
             name="state"
             maxLength={100}
             autoComplete="address-level1"
-            defaultValue={address?.state}
+            value={locality.state} onChange={e=>changePlace('state',e.target.value)}
             required
           />
         </label>
+        {pinMessage && <p role="status">{pinMessage}</p>}
         <p id="addressError" role="alert">
           {error}
         </p>

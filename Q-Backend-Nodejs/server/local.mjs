@@ -29,7 +29,7 @@ export async function localServer(filename) {
         if(res.writableEnded)return;
         res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(result));return;
       }
-      if(path.startsWith('/media/') || (path!=='/' && isAdminAsset(path)) || path.startsWith('/admin/') ||
+      if(path.startsWith('/media/') || path.startsWith('/payments/') || (path!=='/' && isAdminAsset(path)) || path.startsWith('/admin/') ||
          (path==='/' && req.method==='GET' && req.headers.accept?.includes('text/html'))){
         return await admin(req,res);
       }

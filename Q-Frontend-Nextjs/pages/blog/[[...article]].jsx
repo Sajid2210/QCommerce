@@ -1,3 +1,4 @@
+import Breadcrumb from '../../components/Breadcrumb';
 import Head from 'next/head';
 import {BlogCard} from '../../components/HomeInfo';
 import {storeProps} from '../../lib/store-props';
@@ -17,7 +18,7 @@ export default function Blog({content,article}){
   const title=article?.title||'From the Blog';
   return <main className="blog-page">
     <Head><title>{`${title} | Quesec Bikes`}</title></Head>
-    <nav className="category-crumbs"><a href="/">Home</a> / {article?<a href="/blog">Blog</a>:'Blog'}</nav>
+    <Breadcrumb><a href="/">Home</a> / {article?<a href="/blog">Blog</a>:'Blog'}</Breadcrumb>
     <h1>{title}</h1>
     {article?<article className="article-body">
       <small>{article.category}</small><p>{article.summary}</p><img src={article.image} alt=""/>

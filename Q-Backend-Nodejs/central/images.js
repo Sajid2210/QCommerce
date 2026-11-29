@@ -1,17 +1,18 @@
 async function drawImages(){
-  $('content').innerHTML=box('Stored images','<span id="imageCount"></span>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
+  $('content').innerHTML=box('Store images','<span id="imageCount"></span>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
   const grid=$('mediaGrid'),count=$('imageCount');
   try{
     const images=await api('images');
     if(!grid.isConnected)return;
     function render(){
       count.textContent=images.length+' '+(images.length===1?'image':'images');
-      grid.innerHTML=images.map(({id,mime,uses})=>{
-        const url='/api/media/'+id;
-        return '<article class="media-card"><a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="'+url+'" alt="View image '+safe(id.slice(0,10))+'"></a>'+
-          '<div class="media-info"><strong>'+safe(mime.split('/')[1].toUpperCase())+' · '+id.slice(0,10)+'</strong><p>'+safe(uses.length?uses.join(', '):'Unused')+'</p>'+
-          button('Delete','data-image="'+id+'"')+'</div></article>';
-      }).join('')||'<p class="empty">No uploaded images yet.</p>';
+      grid.innerHTML=images.map(({id,url,mime,name,source,uses})=>{
+        const uploaded=source==='upload';
+        const usage=uses.length?uses.join(', '):uploaded?'Unused':'Storefront asset';
+        return '<article class="media-card"><a href="'+safe(url)+'" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="'+safe(url)+'" alt="'+safe(name)+'"></a>'+
+          '<div class="media-info"><strong>'+safe(name)+'</strong><span>'+safe(mime.split('/')[1].toUpperCase())+' · '+(uploaded?'Database upload':'Frontend file')+'</span><p>'+safe(usage)+'</p>'+
+          (uploaded?button('Delete','data-image="'+safe(id)+'"'):'')+'</div></article>';
+      }).join('')||'<p class="empty">No images found.</p>';
     }
     render();
     grid.onclick=async e=>{

@@ -1,3 +1,4 @@
+import Breadcrumb from '../components/Breadcrumb';
 import Head from 'next/head';
 import ProductListing from '../components/ProductListing';
 import { searchProducts, sorted, sorts } from '../lib/catalog.mjs';
@@ -26,9 +27,9 @@ export default function Search({ products, query, order, page }) {
     <main id="categoryPage">
       <Head><title>Search products | Quesec Bikes</title></Head>
       <div className="category-intro">
-        <nav className="category-crumbs" aria-label="Breadcrumb">
+        <Breadcrumb>
           <a href="/">Home</a> / <span aria-current="page">Search</span>
-        </nav>
+        </Breadcrumb>
         <h1>{query ? <>Search results for “{query}”</> : 'Search products'}</h1>
         {fallback && <p>No products found for “{query}”.</p>}
         {!query && <form action="/search" role="search"><input name="q" type="search" aria-label="Search products" placeholder="Search bikes and accessories" required /> <button type="submit">Search</button></form>}

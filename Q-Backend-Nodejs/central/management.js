@@ -12,9 +12,9 @@ function drawManager(){
   if(tab==='Users'){
     const admins=managerTab==='admins';
     const rows=admins
-      ? table(['Admin ID','Username'],data.admins.map(a=>'<tr><td>'+safe(a.id)+'</td><td>'+safe(a.username)+'</td></tr>'),'No admin users.')
+      ? table(['Admin ID','Username',''],data.admins.map(a=>'<tr><td>'+safe(a.id)+'</td><td>'+safe(a.username)+'</td><td>'+(a.id===data.currentAdmin?'Current account':button('Delete','data-admin-delete="'+a.id+'"'))+'</td></tr>'),'No admin users.')
       : table(['First name','Email','Customer ID'],data.customers.map(c=>'<tr><td>'+safe(c.firstName||'—')+'</td><td>'+safe(c.email)+'</td><td>'+safe(c.id)+'</td></tr>'),'No customer accounts yet.');
-    $('content').innerHTML=html+box(admins?'Admin users':'Customers','',rows);
+    $('content').innerHTML=html+box(admins?'Admin users':'Customers',admins?button('Add admin','data-admin-add'):'',rows);
     return;
   }
   if(managerTab==='categories')html+='<nav class="tabs">'+[['categories','All Categories'],['homepageOrder','Homepage Order']].map(([k,l])=>button(l,'data-cat-tab="'+k+'" aria-pressed="'+(categoryTab===k)+'"')).join('')+'</nav>';
@@ -34,7 +34,7 @@ function drawManager(){
         const on=kind==='categories'?data.homepageOrder.includes(r.id):r.active;
         actions+=button((kind==='categories'?'Homepage':'Active')+' · '+(on?'Yes':'No'),'data-toggle="'+safe(r.id)+'"');
       }
-      if(['promos','banners','series','groups'].includes(kind))actions+=button('Delete','data-remove="'+safe(r.id)+'"');
+      if(['promos','banners','series','groups','categories'].includes(kind))actions+=button('Delete','data-remove="'+safe(r.id)+'"');
       if(ordered)actions+=button('↑','data-step="-1" aria-label="Move up"')+button('↓','data-step="1" aria-label="Move down"');
       return '<div class="record" data-id="'+safe(r.id)+'" draggable="'+ordered+'">'+thumb(r.image||r.desktop)+(r.mobile&&kind==='banners'?thumb(r.mobile):'')+'<div><b>'+safe(parent?parent.title+' / '+title:title)+'</b><small>'+safe(kind==='groups'?groupSummary(r):r.path||r.status||r.slug)+'</small></div><div class="actions">'+actions+'</div></div>';
     }).join('')+'</div>';
@@ -220,6 +220,25 @@ document.addEventListener('dragend',()=>{dragged=null});
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('#content button');if(!btn)return;
   const d=btn.dataset,kind=managerTab;
+  if(d.adminAdd!==undefined){
+    open('Add admin','<form id="newAdmin" class="review-form"><label>Username<input name="username" maxlength="80" required autocomplete="off"></label><label>Password<input type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label><button class="primary">Create admin</button></form>');
+    $('newAdmin').onsubmit=async event=>{
+      event.preventDefault();const form=event.currentTarget,submit=form.querySelector('button');
+      if(submit.disabled)return;submit.disabled=true;
+      try{await api('accounts',{action:'add',...Object.fromEntries(new FormData(form))});form.reset();$('dialog').close();await refresh();$('notice').textContent='Admin created.'}
+      catch(err){$('formError').textContent=err.message}finally{submit.disabled=false}
+    };
+    return;
+  }
+  if(d.adminDelete){
+    const admin=data.admins.find(a=>a.id===Number(d.adminDelete));
+    if(admin&&confirm('Delete admin '+admin.username+' and revoke access?')){
+      btn.disabled=true;
+      try{await api('accounts',{action:'delete',...admin});await refresh();$('notice').textContent='Admin deleted.'}
+      catch(err){$('notice').textContent=err.message}finally{btn.disabled=false}
+    }
+    return;
+  }
   if(d.section){location.hash=d.section;return}
   if(d.catTab){categoryTab=d.catTab;drawManager();return}
   if(d.add!==undefined){location.hash=kind+'/new';return}
@@ -227,7 +246,11 @@ document.addEventListener('click',async e=>{
   if(d.step){const row=btn.closest('.record'),next=d.step==='1'?row.nextElementSibling:row.previousElementSibling;if(next)row.parentElement.insertBefore(d.step==='1'?next:row,d.step==='1'?row:next);return}
   let payload;
   if(d.saveOrder!==undefined){const key=kind==='categories'?'homepageOrder':kind;payload={kind:key,action:'order',ids:[...$('records').children].map(el=>el.dataset.id),previous:key==='homepageOrder'?data[key]:data[key].map(r=>r.id)}}
-  if(d.remove&&confirm('Delete this '+names[kind]+'?'+(kind==='groups'?' Its products will be kept.':'')))payload={kind,action:'delete',id:d.remove,previous:data[kind].find(r=>r.id===d.remove)};
+  if(d.remove && kind==='products'){
+    const product=data.products.find(p=>p.id===Number(d.remove));
+    if(!product||!confirm('Delete '+product.name+' and its reviews, questions and product coupons?'))return;
+    payload={kind,action:'delete',id:product.id};
+  }else if(d.remove&&confirm('Delete this '+names[kind]+'?'+(kind==='groups'?' Its products will be kept.':'')))payload={kind,action:'delete',id:d.remove,previous:data[kind].find(r=>r.id===d.remove)};
   if(d.toggle){const row=data[kind].find(r=>r.id===d.toggle);payload={kind,action:'save',id:row.id,...(kind==='categories'?{visible:!data.homepageOrder.includes(row.id)}:{fields:{active:!row.active}})}}
   if(payload){btn.disabled=true;try{await api('manage',payload);await refresh();$('notice').textContent='Saved.'}catch(err){$('notice').textContent=err.message}finally{btn.disabled=false}}
 });

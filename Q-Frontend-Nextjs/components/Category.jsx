@@ -1,3 +1,4 @@
+import Breadcrumb from './Breadcrumb';
 import Head from 'next/head';
 import { collectionPath, sorted } from '../lib/catalog.mjs';
 import ProductListing from './ProductListing';
@@ -22,11 +23,11 @@ export default function Category({ products, type, order, page, category, conten
         <title>{`${title} | Quesec Bikes`}</title>
       </Head>
       <div className="category-intro">
-        <nav className="category-crumbs" aria-label="Breadcrumb">
+        <Breadcrumb>
           <a href="/">Home</a> /{' '}
           {parent&&<><a href={collectionPath(parent,cats)}>{parent.title}</a> / </>}
           <span aria-current="page">{title}</span>
-        </nav>
+        </Breadcrumb>
         <h1>{title}</h1>{category?.description&&<p>{category.description}</p>}
       </div>
       <div className="catalog">

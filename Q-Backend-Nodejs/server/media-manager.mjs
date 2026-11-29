@@ -1,3 +1,4 @@
+import {readdir} from 'node:fs/promises';
 import {RequestError} from './commerce.mjs';
 
 const mediaPrefix='/api/media/';
@@ -5,19 +6,42 @@ const storefrontImageFields={categories:['image'],blogs:['image','mobile'],banne
 const placeholder='/media/quesec-logo-desktop.png';
 const imagePath=image=>typeof image==='string'?image:image?.src;
 
+const publicFolders=['media','payments'];
+const imageTypes={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
+
+export function bundledImageType(path){
+  const match=/^\/(media|payments)\/[\w-]+\.(jpg|jpeg|png|webp|svg)$/i.exec(path);
+  return match && imageTypes[match[2].toLowerCase()];
+}
+
+async function bundledImages(){
+  const images=[];
+  for(const folder of publicFolders){
+    const directory=new URL('../../Q-Frontend-Nextjs/public/'+folder+'/',import.meta.url);
+    for(const file of await readdir(directory,{withFileTypes:true})){
+      const url='/'+folder+'/'+file.name;
+      const mime=bundledImageType(url);
+      if(file.isFile() && mime)images.push({url,mime,name:file.name,source:'bundled'});
+    }
+  }
+  return images.sort((a,b)=>a.url.localeCompare(b.url));
+}
+
 export async function listImages(db){
   const images=await db.sql('SELECT id,mime FROM store_media ORDER BY id');
-  const uses=new Map(images.map(image=>[mediaPrefix+image.id,new Set()]));
+  const entries=[...images.map(image=>({...image,url:mediaPrefix+image.id,name:image.id.slice(0,10),source:'upload'})),...await bundledImages()];
+  const uses=new Map(entries.map(image=>[image.url,new Set()]));
   for(const row of await db.sql('SELECT data FROM products')){
     const p=JSON.parse(row.data);
-    for(const image of p.images||[])uses.get(imagePath(image))?.add(p.name);
+    const gallery=p.images??['/media/product-'+p.id+'.jpg'];
+    for(const image of gallery.length?gallery:[placeholder])uses.get(imagePath(image))?.add(p.name);
   }
   const [row]=await db.sql('SELECT data FROM store_content WHERE id=1');
   const content=JSON.parse(row.data);
   for(const [kind,fields] of Object.entries(storefrontImageFields)){
     for(const item of content[kind]||[])for(const field of fields)uses.get(item[field])?.add(item.title||item.alt||item.description||kind);
   }
-  return images.map(image=>({...image,uses:[...uses.get(mediaPrefix+image.id)]}));
+  return entries.map(image=>({...image,uses:[...uses.get(image.url)]}));
 }
 
 export async function deleteImage(db,id){

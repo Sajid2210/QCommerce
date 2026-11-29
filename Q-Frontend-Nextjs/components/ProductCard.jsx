@@ -1,15 +1,8 @@
-import { useState } from 'react';
 import { useStore } from './Storefront';
 import { money, photo } from '../lib/catalog.mjs';
-export default function ProductCard({ base, preview = false, excludeModel, eligible }) {
-  const { products, content, buy } = useStore();
-  const [id, select] = useState(base.id);
-  const p = products.find((item) => item.id === id) || base;
-  const group=content?.groups?.find(g=>g.ids.includes(base.id));
+export default function ProductCard({ base: p, preview = false }) {
+  const { content, buy } = useStore();
   const series=content?.series?.find(s=>s.id===p.seriesId);
-  const models = (eligible || products).filter(
-    (item) => item.id !== excludeModel && item.stock>0 && (group?group.ids.includes(item.id):!base.seriesId && !item.seriesId && item.type === base.type && item.categoryId === base.categoryId),
-  );
   return (
     <article
       className={'feature-card' + (preview ? ' is-preview' : '')}
@@ -27,17 +20,7 @@ export default function ProductCard({ base, preview = false, excludeModel, eligi
         <a href={p.path}>
           <img className="product-photo" width="768" height="512" src={photo(p)} alt={p.name} />
         </a>
-        <div className="feature-swatches">
-          {models.map((m) => (
-            <button
-              key={m.id}
-              style={{ '--paint': m.colors?.[0]?.paints[0]||m.color }}
-              aria-label={'Show ' + m.name}
-              aria-pressed={m.id === id}
-              onClick={() => select(m.id)}
-            />
-          ))}
-        </div>
+
       </div>
       <div className="feature-specs">
         {(series?.tags ?? p.spec.split(/\s*[·•]\s*/).filter(Boolean)).map((s,i) => (

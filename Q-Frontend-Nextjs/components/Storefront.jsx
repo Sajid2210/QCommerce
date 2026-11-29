@@ -271,12 +271,12 @@ export function Storefront({ products, children, content, isProductPage }) {
         <a className={'whatsapp-help' + (isProductPage ? ' product-help' : '')}
           href={'https://wa.me/' + (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '') + '?text=' + encodeURIComponent('Hi, I need help with Quesec Bikes.')}
           target="_blank" rel="noopener noreferrer" aria-label="Need help? Open WhatsApp">
-          <span>Need help?</span><img src="/media/whatsapp.svg" alt="" width="48" height="48" />
+          <span className="help-label"><span className="help-text">Need help?</span></span><img src="/media/whatsapp.svg" alt="" width="48" height="48" />
         </a>
       )}
       {pathname !== '/' && !isProductPage && pathname !== '/cart' && !isCheckout && <StoreInfo />}
-      {isCheckout ? (
-        <footer className="checkout-footer">© {new Date().getUTCFullYear()} Quesec Bikes. All rights reserved.</footer>
+      {(isCheckout || pathname==='/cart') ? (
+        <footer className={pathname==='/cart'?'checkout-footer cart-footer':'checkout-footer'}>© {new Date().getUTCFullYear()} Quesec Bikes. All rights reserved.</footer>
       ) : (
         <StoreFooter categories={categories} categoryIds={content?.footerCategoryIds} show={show} />
       )}
