@@ -4,6 +4,7 @@ const names={coupons:'Coupon',series:'Series',groups:'Variation Group',products:
 const thumb=url=>url?'<img class="preview" src="'+safe(url)+'" alt="">':'';
 const button=(label,attrs)=>'<button type="button" '+attrs+'>'+safe(label)+'</button>';
 const options=(list,value)=>list.map(([id,name])=>'<option value="'+safe(id)+'" '+(id===value?'selected':'')+'>'+safe(name)+'</option>').join('');
+const bulkProductButton=()=>button('Bulk add from Excel','data-section="products/bulk"');
 const makeSlug=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function drawManager(){
   const menu=menus[tab];managerTab=menu.some(([k])=>k===managerTab)?managerTab:menu[0][0];
@@ -40,7 +41,9 @@ function drawManager(){
     if(!list.length)body+='<p class="empty">No items yet.</p>';
     if(ordered&&list.length>1)body+=button('Save order','data-save-order');
   }
-  $('content').innerHTML=html+box(kind==='homepageOrder'?'Homepage Order':menu.find(([k])=>k===managerTab)[1],kind==='homepageOrder'?'':button('Add '+names[kind],'data-add'),body);
+  let actions=kind==='homepageOrder'?'':button('Add '+names[kind],'data-add');
+  if(kind==='products')actions='<div class="actions">'+bulkProductButton()+actions+'</div>';
+  $('content').innerHTML=html+box(kind==='homepageOrder'?'Homepage Order':menu.find(([k])=>k===managerTab)[1],actions,body);
 }
 const sectionLabels={coupons:'coupons',products:'products',categories:'categories',series:'series',groups:'variation groups',banners:'main banners',promos:'promo slides',blogs:'blogs'};
 function editorPage(kind,record,body,formId,current){
@@ -73,6 +76,7 @@ function editor(kind,record){
   const cats=data.categories, mains=cats.filter(c=>!c.parent&&c.id!==r.id).map(c=>[c.id,c.title]);
   if(kind==='categories')html+=select('parent','Parent category',[['','None'],...mains],r.parent||'')+field('description','Description',r.description,'textarea')+flag('visible','Show in Shop by Category',data.homepageOrder.includes(r.id))+'</div></fieldset>';
   if(isProduct){
+    if(!record)html='<p>'+bulkProductButton()+'</p>'+html;
     const c=cats.find(c=>c.id===r.categoryId),main=c?.parent||c?.id||mains[0]?.[0];
     html+=select('main','Category',mains,main)+select('sub','Subcategory',[['','Select subcategory'],...cats.filter(c=>c.parent===main).map(c=>[c.id,c.title])],c?.parent?c.id:'');
     html+=field('sku','SKU',r.sku,'text','required')+select('seriesId','Series',[['','Select Series'],...data.series.map(s=>[s.id,s.name])],r.seriesId)+'</div></fieldset>';
@@ -82,7 +86,7 @@ function editor(kind,record){
     html+='</div>';
     if(!r.seriesId && record)html+='<p class="hint">Complete SKU, dimensions and Series to upgrade this product. Previous series: '+safe(r.series||'Unassigned')+'. Previous model group: '+safe(r.type)+'</p>';
     html+='<div id="colourRows"></div></fieldset>';
-    html+=mediaBox('images','Gallery — first image is main',r.images?.length?r.images:r.id!=null?['/media/product-'+r.id+'.jpg']:[],true);
+    html+=mediaBox('images','Gallery — first image is main',r.images??(r.id!=null?['/media/product-'+r.id+'.jpg']:[]),true);
     html+='<fieldset class="product-section"><legend>Storefront settings</legend><div class="product-fields">';
     for(const [key,label] of [['featured','Featured Product'],['bestSeller','Best Seller']]){
       initial[key]=String(!!r[key]);
@@ -125,8 +129,8 @@ function editor(kind,record){
   const colourList=r.colors||[];
   function addColour(c){
     const row=document.createElement('div');row.className='colour-row';row.dataset.key=c?.key??'';
-    row.innerHTML='<label>Color name<input required value="'+safe(c?.name)+'"></label><label>Primary paint<input type="color" value="'+safe(c?.paints[0]||'#000000')+'"></label><label>Second paint (optional)<input placeholder="#rrggbb" pattern="#[a-fA-F0-9]{6}" value="'+safe(c?.paints[1])+'"></label>';
-
+    row.innerHTML='<label>Color name<input required value="'+safe(c?.name)+'"></label>';
+    row.append(paintPicker('Primary paint',c?.paints?.[0]||'',true),paintPicker('Second paint (optional)',c?.paints?.[1]||'',false));
     $('colourRows').append(row);
   }
   if(isProduct){
@@ -196,9 +200,9 @@ function editor(kind,record){
     }
     for(const [k,v] of Object.entries(mediaFields))if(!record||v.changed)fields[k]=v.multiple?v.list:v.list[0]||'';
     if(isProduct){
-      if(!r.images?.length)fields.images=mediaFields.images.list;
+      if(!r.images)fields.images=mediaFields.images.list;
       const id=raw.sub;if(id!==r.categoryId)fields.categoryId=id;
-      const colors=[...$('colourRows').children].map((row)=>{const [name,first,second]=row.querySelectorAll('input');const original=colourList.find(c=>c.key===row.dataset.key && (colourList.length===1 || c.name===name.value.trim())),paints=[first.value,second.value].filter(Boolean);
+      const colors=[...$('colourRows').children].map((row)=>{const [name,first,second]=row.querySelectorAll('input:not([type=range])');const original=colourList.find(c=>c.key===row.dataset.key && (colourList.length===1 || c.name===name.value.trim())),paints=[first.value,second.value].filter(Boolean);
         if(original && original.name===name.value.trim() && paints.length===original.paints.length && paints.every((paint,j)=>paint.toLowerCase()===original.paints[j].toLowerCase()))return original;
         return {...original,key:original?original.key:makeSlug(name.value),name:name.value.trim(),paints}});
       if(JSON.stringify(colors)!==JSON.stringify(colourList))fields.colors=colors;

@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {sqlite} from './database.mjs';
 import {commerce,RequestError} from './commerce.mjs';
 import {api,failure} from './http.mjs';
-import {centralHandler} from './central.mjs';
+import {centralHandler,isAdminAsset} from './central.mjs';
 export async function localServer(filename) {
   await mkdir(dirname(resolve(filename)),{recursive:true});
   const db=await sqlite(filename);
@@ -29,7 +29,7 @@ export async function localServer(filename) {
         if(res.writableEnded)return;
         res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(result));return;
       }
-      if(path.startsWith('/media/') || path==='/management.js' || path==='/central.css' || path==='/central.js' || path.startsWith('/admin/') ||
+      if(path.startsWith('/media/') || (path!=='/' && isAdminAsset(path)) || path.startsWith('/admin/') ||
          (path==='/' && req.method==='GET' && req.headers.accept?.includes('text/html'))){
         return await admin(req,res);
       }

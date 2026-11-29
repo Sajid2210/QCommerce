@@ -12,7 +12,10 @@ function useProductForm(endpoint, product) {
     setBusy(true);
     setStatus('');
     try {
-      key.current ||= crypto.randomUUID();
+      // getRandomValues also works on local HTTP storefronts accessed by LAN IP.
+      key.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), byte =>
+        byte.toString(16).padStart(2, '0')
+      ).join('');
       await storeRequest(endpoint, { ...fields, product, requestKey: key.current });
       key.current = null;
       return true;
@@ -132,7 +135,7 @@ export function Reviews({ p, reviews }) {
             <p>{r.description}</p>
             <small>
               {r.name}
-              {r.sample ? ' · Sample review' : ''}
+              {r.sample ? ' · Sample review' : r.adminAdded ? ' · Added by store' : ''}
             </small>
           </article>
         ))}

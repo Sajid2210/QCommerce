@@ -13,6 +13,7 @@ export default function ProductGallery({ p }) {
       label: image.alt || 'Image ' + (i + 1),
     }))
     .filter((v) => v.src);
+  if (Array.isArray(p.images) && !views.length) views = [{ src: photo(p), label: p.name }];
   if (!views.length)
     views = ['Full view', 'Centre detail', 'Side detail'].map((label, i) => ({
       src: photo(p),

@@ -10,6 +10,16 @@ export class RequestError extends Error {
 }
 const reject=(status,message)=>{throw new RequestError(status,message)};
 const digest=value=>createHash('sha256').update(value).digest('hex');
+function reviewValues(body){
+  const {product,rating}=body;
+  if(!Number.isSafeInteger(product)||typeof rating!=='number'||!Number.isInteger(rating*2)||rating<0.5||rating>5)reject(400,'Choose a rating from 0.5 to 5 stars.');
+  const fields=[['name',80],['title',120],['description',2000]];
+  return fields.map(([field,limit])=>{
+    const value=body[field];
+    if(typeof value!=='string'||!value.trim()||value.length>limit)reject(400,'Check the review '+field+'.');
+    return value.trim();
+  });
+}
 const cartItems=async(sql,cart)=>Object.fromEntries((await sql('SELECT product,color,quantity FROM cart_lines WHERE cart=? ORDER BY product',[cart])).map(r=>[r.color ? r.product+'~'+r.color : r.product,r.quantity]));
 const orderRows=(sql,cart)=>sql('SELECT p.id,p.price,p.stock,p.data,c.color,c.quantity FROM products p JOIN cart_lines c ON c.product=p.id WHERE c.cart=? ORDER BY p.id',[cart]);
 const lock=(sql,cart)=>sql('UPDATE carts SET id=id WHERE id=?',[cart]);
@@ -135,17 +145,34 @@ export function commerce(db,deliver,gateway=gateways) {
         return {saved:true};
       });
     },
-    reviews:product=>db.sql('SELECT name,title,description,half_stars FROM product_reviews WHERE product=? ORDER BY created_at DESC,id DESC',[product]),
+    async reviews(product){
+      const rows=await db.sql('SELECT id,name,title,description,half_stars FROM product_reviews WHERE product=? ORDER BY created_at DESC,id DESC',[product]);
+      return rows.map(({id,...review})=>({...review,sample:id.startsWith('sample-'),adminAdded:id.startsWith('admin-')}));
+    },
+    async manageReview(body){
+      const {action,id,product,rating,previous}=body;
+      if(!['add','edit','delete'].includes(action))reject(400,'Unknown review action.');
+      const values=action==='delete'?[]:reviewValues(body);
+      return db.transaction(async sql=>{
+        if(action!=='delete'&&!(await sql('SELECT id FROM products WHERE id=?',[product])).length)reject(404,'Product unavailable.');
+        if(action==='add'){
+          await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?)',['admin-'+randomUUID(),product,...values,rating*2,new Date().toISOString()]);
+        }else{
+          if(!previous||typeof id!=='string')reject(400,'Select a review.');
+          const match=' WHERE id=? AND product=? AND name=? AND title=? AND description=? AND half_stars=? RETURNING id';
+          const expected=[id,previous.product,previous.name,previous.title,previous.description,previous.half_stars];
+          const rows=action==='delete'?await sql('DELETE FROM product_reviews'+match,expected):
+            await sql('UPDATE product_reviews SET product=?,name=?,title=?,description=?,half_stars=?'+match,[product,...values,rating*2,...expected]);
+          if(!rows.length)reject(409,'This review changed. Refresh before trying again.');
+        }
+        return {saved:true};
+      });
+    },
     async addReview(body){
       const {product,rating,requestKey}=body??{};
-      if(!Number.isSafeInteger(product)||typeof rating!=='number'||!Number.isInteger(rating*2)||rating<0.5||rating>5)reject(400,'Choose a rating from 0.5 to 5 stars.');
+
       if(typeof requestKey!=='string'||!/^[-a-f0-9]{36}$/i.test(requestKey))reject(400,'Invalid review reference.');
-      const fields=[['name',80],['title',120],['description',2000]];
-      const values=fields.map(([field,limit])=>{
-        const value=body[field];
-        if(typeof value!=='string'||!value.trim()||value.length>limit)reject(400,'Check the review '+field+'.');
-        return value.trim();
-      });
+      const values=reviewValues(body);
       return db.transaction(async sql=>{
         if(!(await sql('SELECT id FROM products WHERE id=?',[product])).length)reject(404,'Product unavailable.');
         await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',[requestKey,product,...values,rating*2,new Date().toISOString()]);

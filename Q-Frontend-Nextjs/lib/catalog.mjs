@@ -3,7 +3,7 @@ export const bikeTypes = ['Mountain', 'Road', 'City', 'Electric', 'Dirt'];
 export const scopes = ['All products', 'All bikes', ...bikeTypes, 'Accessories'];
 export const sorts = { featured: 'Featured', low: 'Price: low to high', high: 'Price: high to low' };
 export const money = (amount) => '₹' + amount.toLocaleString('en-IN');
-export const photo = (p) => p.images?.[0]?.src || p.images?.[0] || '/media/product-' + p.id + '.jpg';
+export const photo = (p) => p.images?.[0]?.src || p.images?.[0] || (Array.isArray(p.images) ? '/media/quesec-logo-desktop.png' : '/media/product-' + p.id + '.jpg');
 export function collectionPath(c,cats){const parent=cats.find(v=>v.id===c.parent);return '/'+(parent?parent.slug+'/':'')+c.slug}
 export function categoryPath(type) {
   if (type === 'Accessories') return '/accessories';

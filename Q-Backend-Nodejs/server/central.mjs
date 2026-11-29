@@ -1,5 +1,8 @@
-import {mutate,upload,serveMedia} from './content.mjs';
+import {listImages,deleteImage} from './media-manager.mjs';
+import {importDriveImage} from './drive-images.mjs';
+import {importProducts,mutate,upload,serveMedia} from './content.mjs';
 import {localDatabasePath} from './paths.mjs';
+import {execFile} from 'node:child_process';
 import http from 'node:http';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { mkdir,readFile } from 'node:fs/promises';
@@ -22,7 +25,23 @@ async function account(db,show){
     if(rows.length)return {username,password};
   }).then(credentials=>{if(credentials)show(credentials)});
 }
-const assets=new Map([['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
+const assets=new Map([['/images.js',['images.js','text/javascript']],['/reviews.js',['reviews.js','text/javascript']],['/bulk.js',['bulk.js','text/javascript']],['/paint.js',['paint.js','text/javascript']],['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
+function workbook(operation,body){
+  const script=fileURLToPath(new URL('./product-workbook.py',import.meta.url));
+  return new Promise((resolve,reject)=>{
+    const processName=process.platform==='win32'?'python':'python3';
+    const child=execFile(processName,['-X','utf8',script,operation],{timeout:20000,maxBuffer:16000000,windowsHide:true},(err,output)=>{
+      if(err)return reject(new RequestError(err.code==='ENOENT'?503:400,err.code==='ENOENT'?'Install Python 3 on the admin server for Excel support.':'Unable to process this workbook.'));
+      try{
+        const result=JSON.parse(output);
+        if(result.error)throw new RequestError(400,result.error);
+        resolve(result);
+      }catch(error){reject(error)}
+    });
+    child.stdin.on('error',()=>{});child.stdin.end(JSON.stringify(body));
+  });
+}
+export function isAdminAsset(path){return assets.has(path)}
 async function saveCoupon(db,body){
   const code=typeof body.code==='string'?body.code.trim().toUpperCase():'';
   const {scope,target,kind,amount}=body;
@@ -62,15 +81,15 @@ export async function centralHandler(db,origin,onCreate){
       if(req.method==='GET' && assets.has(path)){
         const [file,mime]=assets.get(path);res.setHeader('Content-Type',mime+'; charset=utf-8');res.end(await readFile(new URL('../central/'+file,import.meta.url)));return;
       }
-      if(req.method==='GET' && /^\/media\/[\w-]+\.jpg$/.test(path)){
-        res.setHeader('Content-Type','image/jpeg');
+      if(req.method==='GET' && (/^\/media\/[\w-]+\.jpg$/.test(path)||path==='/media/quesec-logo-desktop.png')){
+        res.setHeader('Content-Type',path.endsWith('.png')?'image/png':'image/jpeg');
         res.end(await readFile(new URL('../../Q-Frontend-Nextjs/public'+path,import.meta.url)));return;
       }
       if(req.method==='GET' && /^\/api\/media\/[a-f0-9]{64}$/.test(path)){await serveMedia(db,path.slice(11),res);return}
       let body={};
       if(req.method==='POST'){
         if(req.headers.origin!==origin || req.headers['content-type']?.split(';')[0]!=='application/json')bad(403,'Invalid request origin.');
-        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(path==='/admin/upload'?8000000:path==='/admin/manage'?600000:8192))bad(413,'Request too large.')}
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(path==='/admin/reviews'?32000:path==='/admin/workbook-read'?11000000:path==='/admin/upload'?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
         try{body=JSON.parse(raw)}catch{bad(400,'Invalid JSON.')}
         if(!body || typeof body!=='object')bad(400,'Invalid request.');
       }
@@ -105,8 +124,16 @@ export async function centralHandler(db,origin,onCreate){
           const customers=(await db.sql('SELECT id,email FROM customers ORDER BY email')).map(c=>({...c,firstName:firstNames.get(c.id)||''}));
           const admins=await db.sql('SELECT id,username FROM central_account ORDER BY id');
           result={...content,products,coupons,orders,customers,admins};
+        }else if(req.method==='GET' && path==='/admin/images'){result=await listImages(db);
+        }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id);
+        }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');
+        }else if(req.method==='POST' && path==='/admin/reviews'){result=await shop.manageReview(body);
         }else if(req.method==='POST' && path==='/admin/coupons'){result=await saveCoupon(db,body);
         }else if(req.method==='POST' && path==='/admin/manage'){result=await mutate(db,body);
+        }else if(req.method==='POST' && path==='/admin/import-products'){result=await importProducts(db,body.rows);
+        }else if(req.method==='POST' && path==='/admin/drive-image'){result=await importDriveImage(db,body.link);
+        }else if(req.method==='POST' && path==='/admin/workbook-template'){result=await workbook('template',body);
+        }else if(req.method==='POST' && path==='/admin/workbook-read'){result=await workbook('read',body);
         }else if(req.method==='POST' && path==='/admin/upload'){result=await upload(db,body);
         }else if(req.method==='POST' && path==='/admin/product'){
           const {id,price,stock,oldPrice,oldStock}=body;

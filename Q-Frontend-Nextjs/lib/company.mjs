@@ -1,7 +1,6 @@
-// Supply verified company details here when available.
 export const companyDetails = {
-  'Country of Origin': '',
-  'Manufactured By': '',
-  'Marketed By': '',
-  'Consumer Complaints': '',
+  'Country of Origin': 'India',
+  'Manufactured By': 'Kai Trading',
+  'Marketed By': 'Kai Trading',
+  'Consumer Complaints': '+91-7043464986',
 };

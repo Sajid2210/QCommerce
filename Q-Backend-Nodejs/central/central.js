@@ -23,6 +23,8 @@ function listing(){return tab==='Products'?products(data.products.filter(p=>matc
 function draw(){
   const route=location.hash.match(/^#(products|categories|series|groups|banners|promos|blogs|coupons)(?:\/([\w-]+))?(?:\?product=(\d+))?$/);
   const userRoute=location.hash.match(/^#(admins|customers)$/);
+  if(location.hash==='#images')tab='Images';
+  if(location.hash==='#reviews')tab='Reviews';
   if(userRoute){managerTab=userRoute[1];tab='Users'}
   if(route){managerTab=route[1];tab=Object.keys(menus).find(key=>menus[key].some(([section])=>section===managerTab))}
   $('refresh').hidden=!!route?.[2];
@@ -30,6 +32,7 @@ function draw(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   if(route?.[2]){
     const [,kind,id,origin]=route;
+    if(kind==='products'&&id==='bulk'){bulkEditor();return}
     const record=data[kind].find(item=>String(kind==='coupons'?item.code:item.id)===id);
     if(id==='new'||record){
       if(kind==='coupons'){couponEditor(record);return}
@@ -43,6 +46,8 @@ function draw(){
     history.replaceState(null,'','#'+kind);
     $('refresh').hidden=false;
   }
+  if(tab==='Images'){drawImages();return}
+  if(tab==='Reviews'){drawReviews();return}
   if(tab==='Coupons'){drawCoupons();return}
   if(['Products','Slider','Blogs','Users'].includes(tab)){drawManager();return}
   if(tab==='Overview'){

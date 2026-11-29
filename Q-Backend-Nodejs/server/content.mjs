@@ -87,9 +87,25 @@ function validateItem(kind,r){
   if(kind==='promos')check(text(r.description,4000)&&text(r.button)&&typeof r.active==='boolean','Complete the slide content.');
   if(kind==='blogs')check(text(r.category)&&text(r.details,100000)&&text(r.summary,2000)&&['Published','Draft'].includes(r.status)&&typeof r.featured==='boolean','Complete the article fields.');
 }
-export async function mutate(db,{kind,action,id,fields={},ids,previous,visible,inventory}){
-  check(Object.hasOwn(allowed,kind)||['homepageOrder','groups','series'].includes(kind),'Unknown collection.');
+export function importProducts(db,rows){
+  check(Array.isArray(rows)&&rows.length>0&&rows.length<=250,'Import 1 to 250 products at a time.');
   return db.transaction(async sql=>{
+    for(const entry of rows){
+      check(Number.isSafeInteger(entry?.row)&&entry.row>=2,'Invalid worksheet row.');
+      try{await mutateRecord(sql,{kind:'products',action:'save',fields:entry.fields})}
+      catch(error){
+        if(error instanceof RequestError)throw new RequestError(error.status,'Row '+entry.row+': '+error.message);
+        throw error;
+      }
+    }
+    return {count:rows.length};
+  });
+}
+export function mutate(db,change){
+  return db.transaction(sql=>mutateRecord(sql,change));
+}
+async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,inventory}){
+    check(Object.hasOwn(allowed,kind)||['homepageOrder','groups','series'].includes(kind),'Unknown collection.');
     await sql('UPDATE store_content SET id=id WHERE id=1');
     const c=await readContent(sql,true);
     const rows=await sql('SELECT id,data,price,stock FROM products ORDER BY id');
@@ -115,6 +131,12 @@ export async function mutate(db,{kind,action,id,fields={},ids,previous,visible,i
       c[kind]=c[kind].filter(r=>r.id!==id);
     }else{
       check(action==='save' && kind!=='homepageOrder' && fields && Object.keys(fields).every(k=>allowed[kind].includes(k)),'Invalid edited fields.');
+      const mediaValues=[fields.image,fields.desktop,fields.mobile,...(Array.isArray(fields.images)?fields.images:[])];
+      for(const image of new Set(mediaValues.map(v=>v?.src??v))){
+        if(typeof image==='string' && image.startsWith('/api/media/')){
+          check((await sql('SELECT id FROM store_media WHERE id=?',[image.slice(11)])).length,'Image was removed. Upload it again or choose another image.');
+        }
+      }
       if(kind==='products'){
         const old=rows.find(row=>row.id===id);
         check(id==null||old,'Product unavailable.');
@@ -138,7 +160,7 @@ export async function mutate(db,{kind,action,id,fields={},ids,previous,visible,i
         check(old || ['stock','mrp','sale','featured','bestSeller'].every(k=>Object.hasOwn(fields,k)),'Complete prices, stock and homepage settings.');
         check(!('sale' in fields)||Number.isSafeInteger(fields.sale),'Enter the sale price.');
         if(!('images' in fields) && !p.images && old)p.images=['/media/product-'+p.id+'.jpg'];
-        check(Array.isArray(p.images)&&p.images.length&&p.images.every(img=>media(img?.src??img)),'Choose gallery images.');
+        check(Array.isArray(p.images)&&p.images.every(img=>media(img?.src??img)),'Enter valid gallery image paths or leave the gallery empty.');
         const priceTouched=!old||'mrp' in fields||'sale' in fields;
         const sale='sale' in fields?fields.sale:old?.price;
         const price=priceTouched?(sale??p.mrp):old.price;
@@ -197,7 +219,6 @@ export async function mutate(db,{kind,action,id,fields={},ids,previous,visible,i
     delete c.series;delete c.groups;
     await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(c)]);
     return {ok:true};
-  });
 }
 export async function upload(db,{data}){
   check(typeof data==='string' && /^[A-Za-z0-9+/]+=*$/.test(data),'Invalid image.');

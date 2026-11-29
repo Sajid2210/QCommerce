@@ -1,6 +1,7 @@
 import {initializeCustomers} from './customers.mjs';
 import {initializeCoupons} from './cart-offers.mjs';
 import {initializeCatalog} from './catalog-management.mjs';
+import {sampleReviews} from './sample-reviews.mjs';
 import {initializeContent} from './content.mjs';
 import { readFile } from 'node:fs/promises';
 
@@ -37,6 +38,17 @@ export async function initialize(db) {
       await sql('UPDATE products SET data=? WHERE id=? AND data=?',[JSON.stringify(updated),p.id,row.data]);
     }
     await initializeContent(sql,catalog);
+    const seedReviews=await sql("INSERT INTO store_migrations(name) VALUES('editable-sample-reviews') ON CONFLICT(name) DO NOTHING RETURNING name");
+    if(seedReviews.length){
+      for(const row of await sql('SELECT id,data FROM products')){
+        const key=JSON.parse(row.data).reviewName;
+        const samples=Object.hasOwn(sampleReviews,key)?sampleReviews[key]:[];
+        for(const [index,[name,stars,title,description]] of samples.entries()){
+          const id='sample-'+row.id+'-'+String(samples.length-index).padStart(4,'0');
+          await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?)',[id,row.id,name,title,description,stars*2,'']);
+        }
+      }
+    }
     await initializeCatalog(sql);
     await initializeCoupons(sql);
     await initializeCustomers(sql);
