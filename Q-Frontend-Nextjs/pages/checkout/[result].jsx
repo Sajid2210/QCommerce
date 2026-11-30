@@ -31,7 +31,7 @@ export default function CheckoutResult({ result, order }) {
     : paid > 0 ? 'We received your payment and confirmed your order.' : 'Your order is confirmed. Thank you for shopping with Quesec Rides.';
   return (
     <main className="payment-result">
-      <Head><title>{`${title} | Quesec Rides`}</title><meta name="robots" content="noindex" /></Head>
+      <Head><title>{`${title} | Quesec Rides`}</title></Head>
       <section className="purchase-card result-card" aria-labelledby="result-title">
         <span className={'result-symbol ' + (order ? 'result-success' : '')} aria-hidden="true">{order ? '✓' : '!'}</span>
         <h1 id="result-title">{title}</h1>

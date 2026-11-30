@@ -184,7 +184,7 @@ export default function Checkout() {
             <CartCoupons purchase={purchase} busy={busy} collapsible />
             <OrderSummary purchase={purchase} showItems>
               {payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
-              <p className="checkout-consent">By placing your order, you agree to our Terms and Conditions and Privacy Policy.</p>
+              <p className="checkout-consent">By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               <button className="primary wide" disabled={busy} onClick={placeOrder}>
                 {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
               </button>

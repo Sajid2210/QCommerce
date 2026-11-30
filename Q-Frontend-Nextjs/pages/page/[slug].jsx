@@ -15,38 +15,57 @@ function ContactLink() {
 
 function Terms() {
   return <>
-    <p>Kai Trading owns and operates Quesec Rides. These terms apply to orders placed through this store.</p>
-    <h2>Placing an order</h2>
-    <p>Review the product, quantity, delivery address, contact number and total before placing your order. For semi cash on delivery, check the advance payable at checkout and the balance due on delivery.</p>
-    <h2>Shipping within India</h2>
-    <p>We ship across India through Delhivery. Delivery takes about four days on average. The actual time depends on the destination and courier transit time.</p>
-    <h2>Changes to your order</h2>
-    <p>To request a cancellation, <ContactLink /> with your order number. The refund depends on whether the parcel has shipped. Read our <a href="/page/refund-policy">Refund Policy</a> for cancellation charges, transit damage and incorrect parcels.</p>
+    <p>Kai Trading owns and operates Quesec Rides. These terms explain how we handle orders for bicycles, parts and accessories placed through our store. You can find our business address, GSTIN and support numbers on the <a href="/page/contact-us">Contact Us page</a>.</p>
+    <h2>Choosing a product and placing an order</h2>
+    <p>Please check the model, colour, size and quantity in your cart. Different versions of the same bicycle may have different prices and specifications. If a detail matters to your purchase, such as wheel size or frame type, ask us about that specific model before ordering.</p>
+    <p>At checkout, review the delivery address, PIN code, phone number and final total after offers and coupons. Keep your order reference. If you spot an address or product-selection error after payment, contact us promptly so we can check whether the parcel has already been handed to Delhivery.</p>
+    <h2>Availability, pricing errors and cancellation by Kai Trading</h2>
+    <p>Kai Trading reserves the right to cancel an order when there is a genuine reason we cannot fulfil it as placed. This includes an order for a model or colour that has sold out, an inventory error, or an item found damaged during packing when no suitable stock is available.</p>
+    <p>We may also cancel an order affected by a material pricing or checkout error. Examples include a missing digit in the listed price, a price assigned to the wrong variant, or a technical fault that applies the same discount twice. An advertised sale price or a correctly applied coupon is a valid discount.</p>
+    <p>If we cancel, we will contact you using the details on your order, explain the reason and refund the full amount collected, including any semi-COD advance. If another model or a corrected price is available, you can decide whether to place a new order. A substitution or additional payment requires your agreement.</p>
+    <h2>Payment and delivery</h2>
+    <p>For semi cash on delivery, the advance is part of the order total. The balance shown at checkout is payable on delivery. If you are unsure how much remains due, give us your order reference before making a further payment.</p>
+    <p>We ship across India through Delhivery. Transit takes about four days on average after dispatch. The destination, courier serviceability and local conditions can affect delivery time. If the parcel is delayed or tracking shows an unexpected delivery status, contact us so we can check with the courier.</p>
+    <h2>Problems with an order</h2>
+    <p>Our <a href="/page/refund-policy">Refund Policy</a> explains customer cancellations, shipping charges, transit damage and wrong parcels. For help, <ContactLink /> with your order number. These terms apply alongside your rights under applicable Indian consumer law.</p>
   </>;
 }
 
 function Refunds() {
   return <>
-    <h2>Cancellation before dispatch</h2>
-    <p>If you cancel before your order ships, we will refund the full amount you paid. For a semi cash on delivery order, this means the full advance.</p>
-    <h2>Cancellation after dispatch</h2>
-    <p>If you cancel after the parcel ships, we will deduct shipping charges from the amount you paid and refund the balance. The same rule applies to the advance on a semi cash on delivery order.</p>
-    <h2>Parts damaged in transit</h2>
-    <p>Please <ContactLink /> within five days of delivery if a part arrives damaged in transit. Tell us your order number and which part was damaged so we can arrange a replacement part.</p>
-    <h2>Received the wrong parcel?</h2>
-    <p>Contact us within five days of delivery with your order number and a description of what arrived. If we sent the wrong parcel, we will ship the correct one.</p>
+    <p>The amount refundable depends on who cancels the order and whether the parcel has shipped. For a delivery problem, the remedy also depends on what arrived. Please keep your order reference so we can identify the payment, product and shipment.</p>
+    <h2>If you cancel before dispatch</h2>
+    <p>Call or message us as soon as you decide to cancel. If the parcel has yet to be handed to the courier when you request cancellation, we will refund the full amount you paid. This includes the entire advance on a semi-COD order. You owe no balance on the cancelled order.</p>
+    <h2>If you cancel after dispatch</h2>
+    <p>Once Delhivery has the parcel, shipping costs may already have been incurred. For a customer-requested cancellation after dispatch, we deduct the applicable shipping cost from the payment received and refund the balance, subject to applicable law. We will explain the amount paid, shipping deduction and resulting refund for your shipment.</p>
+    <p>The same calculation applies to a semi-COD advance. Only money already collected enters the refund calculation. If a parcel is on its way and you wish to cancel, contact us with the tracking or order number so we can coordinate with Delhivery.</p>
+    <h2>If Kai Trading cancels</h2>
+    <p>If we cancel because stock is unavailable, the listed price was entered incorrectly, or another fulfilment issue prevents us from supplying the order, we will explain the reason and refund everything we collected. Kai Trading bears the applicable shipping costs in this case. This also applies if you decline an alternative offered after we discover an inventory or pricing error.</p>
+    <h2>If a part arrives damaged in transit</h2>
+    <p>Please contact us within five days of delivery. Tell us which part is damaged and describe what you found. If available, photos of the part, packaging and shipping label help us identify the correct replacement. We will arrange a replacement for the part damaged in transit. Avoid riding the bicycle if the damage could affect safe use.</p>
+    <h2>If we sent the wrong parcel</h2>
+    <p>Contact us within five days of delivery with your order number, the item you ordered and the item you received. We will arrange to ship the correct parcel and explain what to do with the one delivered in error. Please get our instructions before sending it back so the return can be matched to your order.</p>
+    <h2>Following up on a refund or replacement</h2>
+    <p>To check progress, <ContactLink /> with your order number and the date of your request. For a payment query, include the transaction reference if available. We can check the amount and status for that transaction. The five-day reporting window helps us investigate delivery problems promptly. Your rights under applicable consumer law continue to apply.</p>
   </>;
 }
 
 function Privacy() {
   return <>
-    <p>Kai Trading uses information you provide to process orders on Quesec Rides and respond to your requests.</p>
-    <h2>Orders and delivery</h2>
-    <p>We use your name, phone number, email, delivery address and order details to confirm your purchase, arrange payment, ship your parcel and handle order support. We share the delivery details needed by Delhivery to deliver your order. Online payments are processed through the payment provider used at checkout.</p>
-    <h2>Accounts and shopping preferences</h2>
-    <p>We use your email to verify access to your account and order history. The store also uses browser storage to remember your shopping session and wishlist.</p>
-    <h2>Your phone number and marketing</h2>
-    <p>To remove your number from marketing, <ContactLink /> and tell us which number to remove. You can also ask us to stop using it for another purpose by specifying that use. If you have an open order, we may still need your number to arrange delivery or resolve an order issue.</p>
+    <p>Kai Trading operates Quesec Rides. This policy explains how information is used when you browse the store, place an order, post a review or ask us for help. You can also use our contact details to change how we use your phone number.</p>
+    <h2>Information used for an order</h2>
+    <p>At checkout we use the name, phone number, email and delivery address you provide, including your PIN code. We use these details with your selected products, quantities, discounts and order total to process the purchase, send confirmations and arrange delivery. If you order for another person, provide contact details that they have agreed can be used for the delivery.</p>
+    <h2>Payments, shipping and order support</h2>
+    <p>The payment provider selected at checkout processes your online payment. We use payment status, amounts and transaction references to match the payment to your order, check a semi-COD advance or investigate a refund. We share the recipient and shipment details needed by Delhivery to deliver the parcel or resolve a delivery problem.</p>
+    <p>When you contact us about a cancellation, wrong parcel or damaged part, we use your order reference, messages and any photos you choose to send to investigate that request. An order number or transaction reference helps us find the purchase. Please keep passwords, payment PINs and one-time verification codes private.</p>
+    <h2>Accounts, carts and public reviews</h2>
+    <p>We use email verification to identify the person requesting access to account and order information. The store uses browser storage to remember shopping activity such as your guest session and wishlist. Clearing that storage can affect what you see when you return on the same device.</p>
+    <p>If you submit a product review, the reviewer name, star rating and review text can appear on the product page. Choose a name you are comfortable displaying publicly and keep phone numbers, delivery addresses and order references out of your review. Use our support channels for a private order query.</p>
+    <h2>Marketing preferences and your phone number</h2>
+    <p>You can ask us to stop using your phone number for marketing. Call or message us, identify the number and say that you want it removed from marketing communications. You can also identify another use you want us to stop. We will remove the number from marketing and address any other requested restriction with you.</p>
+    <p>If a delivery, replacement or refund is in progress, we may still need to contact you about that transaction. An opt-out from promotions can be requested while an order is open.</p>
+    <h2>Corrections and privacy requests</h2>
+    <p>If a contact detail is wrong, or you want to ask about information associated with an order, <ContactLink />. Tell us which detail needs attention and include an order reference if relevant. We may ask for information to verify the request before discussing personal order details. For an address correction, contacting us before dispatch gives us the best chance of updating the parcel.</p>
   </>;
 }
 

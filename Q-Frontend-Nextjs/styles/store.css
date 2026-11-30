@@ -230,10 +230,6 @@ body:has(#shopMenu[open]){overflow:hidden}
  .shelf-label{padding:10px;font-size:1.15rem}.shelf-art{aspect-ratio:1.4;padding:8px}
 }
 
-.announcement{background:var(--brand-carbon);color:var(--text-inverse);display:none;justify-content:center;align-items:center;gap:18px;padding:7px 16px;text-align:center;font:600 .78rem/1.4 var(--font-ui)}
-@media(min-width:801px){.announcement{display:flex}}
-.announcement a{padding-left:18px;border-left:1px solid var(--text-muted);color:inherit}
-.announcement time{font-variant-numeric:tabular-nums}
 .collection-copy h2{margin:3px 0;font:var(--type-h2)}
 .collection-feature{display:grid;grid-template-columns:1fr 1.2fr;align-items:stretch}
 .collection-copy{grid-row:1;grid-column:1;align-self:center;padding:clamp(24px,5vw,84px);color:var(--brand-ink)}
@@ -241,7 +237,7 @@ body:has(#shopMenu[open]){overflow:hidden}
 .collection-copy p{margin:10px 0 20px}
 .collection-photo{grid-column:2;grid-row:1;display:grid;place-items:center;padding:12px;clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
 .collection-photo img{height:clamp(210px,22vw,360px);object-fit:contain}
-.category-campaign[hidden],.announcement a[hidden]{display:none}
+.category-campaign[hidden]{display:none}
 @media(max-width:680px){
  .collection-feature{grid-template-columns:1fr}.collection-photo{grid-column:1;grid-row:1;clip-path:none}.collection-copy{grid-row:2;padding:22px}
 }
@@ -672,6 +668,7 @@ html:has(#addressDialog[open]){overflow:hidden}
   .upi-apps{min-width:0;flex-wrap:nowrap;gap:5px}
   .upi-apps img{min-width:0;width:clamp(26px,9vw,44px);height:15px}
 }
+.checkout-consent a{text-decoration:underline;text-underline-offset:2px}
 .checkout-consent{font:400 .8125rem/1.45 var(--font-ui);margin:6px 0}
 
 

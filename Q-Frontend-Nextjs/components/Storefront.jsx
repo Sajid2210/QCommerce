@@ -129,8 +129,7 @@ export function Storefront({ products, children, content, isProductPage }) {
   const [q, setQ] = useState(''),
     [scope, setScope] = useState('All products'),
     [order, setOrder] = useState('featured');
-  const [away, setAway] = useState(false),
-    [clock, setClock] = useState('');
+  const [away, setAway] = useState(false);
   const count = Object.values(cart || {}).reduce((sum, n) => sum + n, 0);
   const initializing = useRef(null),
     buying = useRef(false);
@@ -161,22 +160,7 @@ export function Storefront({ products, children, content, isProductPage }) {
     };
     window.addEventListener('scroll', scroll, { passive: true });
     window.addEventListener('pageshow', restored);
-    const tick = () => {
-      const n = Math.ceil((Date.parse('2026-11-30T00:00:00+05:30') - Date.now()) / 1000);
-      setClock(
-        n > 0
-          ? Math.floor(n / 86400) +
-              'd ' +
-              [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60]
-                .map((x) => String(x).padStart(2, '0'))
-                .join(':')
-          : '',
-      );
-    };
-    tick();
-    const timer = setInterval(tick, 1000);
     return () => {
-      clearInterval(timer);
       window.removeEventListener('storage', sync);
       window.removeEventListener('scroll', scroll);
       window.removeEventListener('pageshow', restored);
@@ -224,21 +208,8 @@ export function Storefront({ products, children, content, isProductPage }) {
     order,
   );
   const suggestions = panel === 'search' ? searchProducts(products, q).slice(0, 5) : [];
-  const deal = products
-    .filter((p) => p.stock > 0 && p.mrp > p.price)
-    .sort((a, b) => a.price / a.mrp - b.price / b.mrp)[0];
   return (
     <Store.Provider value={{ products, content, saved, toggle, buy, browse, show, cart, setCart, cartLoadError }}>
-      {pathname === '/' && (
-        <aside className="announcement">
-          <span>Free shipping on all orders</span>
-          {deal && clock && (
-            <a id="offerNotice" href={deal.path}>
-              Featured deal ends in {clock}
-            </a>
-          )}
-        </aside>
-      )}
       <header className={'store-header' + (away ? ' is-away' : '')}>
         <div className="identity">
           <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>
