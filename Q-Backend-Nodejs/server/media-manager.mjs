@@ -1,6 +1,8 @@
 import {readdir} from 'node:fs/promises';
 import {RequestError} from './commerce.mjs';
 
+import {defaultLogos} from './content.mjs';
+
 const mediaPrefix='/api/media/';
 const storefrontImageFields={categories:['image'],blogs:['image','mobile'],banners:['desktop','mobile'],promos:['image']};
 const placeholder='/media/quesec-logo-desktop.png';
@@ -38,6 +40,9 @@ export async function listImages(db){
   }
   const [row]=await db.sql('SELECT data FROM store_content WHERE id=1');
   const content=JSON.parse(row.data);
+  for(const [slot,url] of Object.entries({...defaultLogos,...content.logos})){
+    uses.get(url)?.add(slot.replace(/(Mobile|Desktop)/,' $1')+' logo');
+  }
   for(const [kind,fields] of Object.entries(storefrontImageFields)){
     for(const item of content[kind]||[])for(const field of fields)uses.get(item[field])?.add(item.title||item.alt||item.description||kind);
   }
@@ -60,6 +65,9 @@ export async function deleteImage(db,id){
     const [row]=await sql('SELECT data FROM store_content WHERE id=1');
     const content=JSON.parse(row.data);
     let changed=false;
+    for(const [slot,url] of Object.entries(content.logos||{})){
+      if(url===path){content.logos[slot]=null;changed=true}
+    }
     for(const [kind,fields] of Object.entries(storefrontImageFields)){
       for(const item of content[kind]||[])for(const field of fields){
         if(item[field]===path){item[field]=placeholder;changed=true}

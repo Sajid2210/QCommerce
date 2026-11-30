@@ -14,6 +14,7 @@ import {
 } from '../lib/catalog.mjs';
 import ProductCard from './ProductCard';
 import MobileNav from './MobileNav';
+import StoreLogo from './StoreLogo';
 import StoreFooter from './StoreFooter';
 import StoreInfo from './StoreInfo';
 const Store = createContext(null);
@@ -35,16 +36,6 @@ function Icon({ name, count }) {
         </text>
       )}
     </svg>
-  );
-}
-function Brand() {
-  return (
-    <a className="brand" href="/" aria-label="Quesec Bikes home">
-      <picture>
-        <source media="(max-width: 800px)" srcSet="/media/quesec-logo-mobile.png" width="144" height="40" />
-        <img src="/media/quesec-logo-desktop.png" width="176" height="44" alt="Quesec Bikes" />
-      </picture>
-    </a>
   );
 }
 function Dialog({ id, title, close, children }) {
@@ -254,7 +245,7 @@ export function Storefront({ products, children, content, isProductPage }) {
             <Icon name="menu" />
           </button>
         </div>
-        <Brand />
+        <StoreLogo placement="header" logos={content?.logos} />
         <div id="tools">
           <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
             <Icon name="search" />
@@ -278,7 +269,7 @@ export function Storefront({ products, children, content, isProductPage }) {
       {(isCheckout || pathname==='/cart') ? (
         <footer className={pathname==='/cart'?'checkout-footer cart-footer':'checkout-footer'}>© {new Date().getUTCFullYear()} Quesec Bikes. All rights reserved.</footer>
       ) : (
-        <StoreFooter categories={categories} categoryIds={content?.footerCategoryIds} show={show} />
+        <StoreFooter logos={content?.logos} categories={categories} categoryIds={content?.footerCategoryIds} show={show} />
       )}
       {!isProductPage && pathname !== '/cart' && !isCheckout && (
         <MobileNav categories={categories} pathname={pathname} openSearch={() => show('search')} />

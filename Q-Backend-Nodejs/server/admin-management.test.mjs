@@ -41,12 +41,12 @@ test('admin accounts and catalog deletion preserve order history and revoke dele
  }finally{await db.close()}
 });
 
-test('PIN lookup returns the matching city and state and handles provider failures',async t=>{
- const lookup=()=>api({}, {}, {setHeader(){}},'GET','/pincode/201301');
- const provider=t.mock.method(globalThis,'fetch',async()=>Response.json([{Pincode:'201301',City:'Noida',State:'Uttar Pradesh'}]));
- assert.deepEqual(await lookup(),{city:'Noida',state:'Uttar Pradesh'});
- provider.mock.mockImplementation(async()=>Response.json([]));
- await assert.rejects(lookup(),{status:404});
- provider.mock.mockImplementation(async()=>{throw Error('offline')});
- await assert.rejects(lookup(),{status:503});
+test('checkout resolves actual PINs offline and handles an unknown PIN',async t=>{
+ t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected network lookup'));
+ const lookup=pin=>api({}, {}, {setHeader(){}},'GET','/pincode/'+pin);
+ for(const [pin,city,state] of [
+   ['395004','Surat','Gujarat'],['201301','Noida','Uttar Pradesh'],
+   ['400001','Mumbai','Maharashtra'],['560001','Bengaluru','Karnataka']
+ ])assert.deepEqual(await lookup(pin),{city,state});
+ await assert.rejects(lookup('999999'),{status:404});
 });

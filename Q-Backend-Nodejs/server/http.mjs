@@ -1,3 +1,4 @@
+import {lookupPin} from './pincode.mjs';
 import {productReviews} from './products.mjs';
 import {RequestError} from './commerce.mjs';
 
@@ -10,16 +11,10 @@ export async function api(shop,req,res,method,path,body,secure=false){
   if(method==='GET' && path==='/storefront')return shop.storefront();
   const pin=method==='GET' && path.match(/^\/pincode\/([1-9]\d{5})$/)?.[1];
   if(pin){
-    let places;
-    try{
-      const response=await fetch('https://www.postpincode.in/api/getCityName.php?pincode='+pin,{signal:AbortSignal.timeout(5000)});
-      if(!response.ok)throw Error();
-      places=await response.json();
-    }catch{throw new RequestError(503,'PIN lookup unavailable. Enter city and state manually.')}
-    const place=Array.isArray(places)&&places.find(p=>String(p?.Pincode)===pin && typeof p.City==='string' && p.City.trim() && typeof p.State==='string' && p.State.trim());
+    const place=lookupPin(pin);
     if(!place)throw new RequestError(404,'PIN code not found. Enter city and state manually.');
     res.setHeader('Cache-Control','public, max-age=86400');
-    return {city:place.City.trim(),state:place.State.trim()};
+    return place;
   }
   const reviewPath=method==='GET' && path.match(/^\/products\/(\d+)\/reviews$/);
   if(reviewPath){

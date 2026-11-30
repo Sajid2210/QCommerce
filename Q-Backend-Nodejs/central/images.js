@@ -28,3 +28,45 @@ async function drawImages(){
     };
   }catch(err){grid.textContent=err.message}
 }
+
+function drawLogos(){
+  const sections=['Header','Footer'];
+  const panel=$('content');
+  panel.innerHTML=sections.map(section=>box(section+' logos','',
+    '<div class="logo-grid">'+['Desktop','Mobile'].map(device=>{
+      const slot=section.toLowerCase()+device;
+      const url=data.logos[slot];
+      return '<article class="logo-card" data-slot="'+slot+'"><h3>'+device+'</h3>'+
+        '<div class="logo-preview">'+(url?'<img src="'+safe(url)+'" alt="'+section+' '+device+' logo">':'<span>No logo</span>')+'</div>'+
+        '<div class="logo-controls"><input type="file" hidden accept="image/png,image/jpeg,image/webp">'+
+        '<button type="button" data-choose>'+ (url?'Replace logo':'Add logo')+'</button>'+
+        (url?'<button type="button" data-remove-logo>Remove</button>':'')+'</div></article>';
+    }).join('')+'</div>')).join('');
+  for(const card of panel.querySelectorAll('[data-slot]')){
+    const slot=card.dataset.slot,previous=data.logos[slot],input=card.querySelector('input');
+    async function save(file){
+      const buttons=card.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);
+      try{
+        let encoded=null;
+        if(file){
+          if(file.size>5900000)throw Error('Choose an image smaller than 5.9 MB.');
+          encoded=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(reader.result.split(',')[1]);
+            reader.onerror=()=>reject(Error('Could not read this image.'));
+            reader.readAsDataURL(file);
+          });
+        }
+        const result=await api('logos',{slot,previous,data:encoded});
+        data.logos[slot]=result.url;
+        if(tab==='Logos'){drawLogos();$('notice').textContent=file?'Logo updated.':'Logo removed.'}
+      }catch(error){$('notice').textContent=error.message}
+      finally{input.value='';buttons.forEach(b=>b.disabled=false)}
+    }
+    card.querySelector('[data-choose]').onclick=()=>input.click();
+    input.onchange=()=>{if(input.files[0])save(input.files[0])};
+    const remove=card.querySelector('[data-remove-logo]');
+    if(remove)remove.onclick=()=>{if(confirm('Remove this logo from this position?'))save(null)};
+  }
+}

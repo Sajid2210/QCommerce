@@ -42,11 +42,30 @@ export async function initializeContent(sql,catalog){
   }
   await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify({categories,homepageOrder,promos,...seed})]);
 }
+export const defaultLogos={
+  headerDesktop:'/media/quesec-logo-desktop.png',
+  headerMobile:'/media/quesec-logo-mobile.png',
+  footerDesktop:'/media/quesec-logo-footer.png',
+  footerMobile:'/media/quesec-logo-footer.png'
+};
+export function setLogo(db,{slot,previous,data}){
+  check(Object.hasOwn(defaultLogos,slot),'Choose a logo position.');
+  return db.transaction(async sql=>{
+    await sql('UPDATE store_content SET id=id WHERE id=1');
+    const [row]=await sql('SELECT data FROM store_content WHERE id=1');
+    const content=JSON.parse(row.data);
+    const logos={...defaultLogos,...content.logos};
+    if(logos[slot]!==previous)throw new RequestError(409,'This logo changed. Refresh before editing.');
+    logos[slot]=data===null?null:(await upload({sql},{data})).url;
+    await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify({...content,logos})]);
+    return {url:logos[slot]};
+  });
+}
 export async function readContent(sql,admin=false){
   const [row]=await sql('SELECT data FROM store_content WHERE id=1');
   const c=JSON.parse(row.data);
   if(!admin){c.blogs=c.blogs.filter(b=>b.status==='Published');c.promos=c.promos.filter(p=>p.active)}
-  return {...c,...await catalogCollections(sql)};
+  return {...c,logos:{...defaultLogos,...c.logos},...await catalogCollections(sql)};
 }
 export function presentProduct(row,categories,series=[]){
   const p=JSON.parse(row.data), c=categories.find(v=>v.id===p.categoryId);

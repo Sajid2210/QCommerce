@@ -1,3 +1,4 @@
+import StoreLogo from './StoreLogo';
 import { collectionPath, amazonUrl } from '../lib/catalog.mjs';
 
 const socials = [
@@ -28,13 +29,11 @@ function FooterMenu({ title, children }) {
   </nav>;
 }
 
-export default function StoreFooter({ categories, categoryIds = [], show }) {
+export default function StoreFooter({ logos, categories, categoryIds = [], show }) {
   const selected = categoryIds.map(id => categories.find(category => category.id === id)).filter(Boolean);
   return <footer className="store-footer">
     <div className="footer-primary">
-      <div className="footer-brand-column"><a className="footer-brand" href="/" aria-label="Quesec Bikes home">
-        <img src="/media/quesec-logo-footer.png" width="224" height="84" alt="Quesec Bikes" />
-      </a></div>
+      <div className="footer-brand-column"><StoreLogo placement="footer" logos={logos} /></div>
       <FooterMenu title="Categories">
         {selected.map(c => <a key={c.id} href={collectionPath(c,categories)}>{c.title}</a>)}
       </FooterMenu>

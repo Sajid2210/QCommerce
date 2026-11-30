@@ -23,6 +23,7 @@ function listing(){return tab==='Products'?products(data.products.filter(p=>matc
 function draw(){
   const route=location.hash.match(/^#(products|categories|series|groups|banners|promos|blogs|coupons)(?:\/([\w-]+))?(?:\?product=(\d+))?$/);
   const userRoute=location.hash.match(/^#(admins|customers)$/);
+  if(location.hash==='#logos')tab='Logos';
   if(location.hash==='#images')tab='Images';
   if(location.hash==='#reviews')tab='Reviews';
   if(userRoute){managerTab=userRoute[1];tab='Users'}
@@ -46,6 +47,7 @@ function draw(){
     history.replaceState(null,'','#'+kind);
     $('refresh').hidden=false;
   }
+  if(tab==='Logos'){drawLogos();return}
   if(tab==='Images'){drawImages();return}
   if(tab==='Reviews'){drawReviews();return}
   if(tab==='Coupons'){drawCoupons();return}
