@@ -1,7 +1,7 @@
-import {readdir} from 'node:fs/promises';
+import {readdir,readFile} from 'node:fs/promises';
 import {RequestError} from './commerce.mjs';
 
-import {defaultLogos} from './content.mjs';
+import {defaultLogos,encodeWebp,storeWebp} from './content.mjs';
 
 const mediaPrefix='/api/media/';
 const storefrontImageFields={categories:['image'],blogs:['image','mobile'],banners:['desktop','mobile'],promos:['image']};
@@ -75,5 +75,72 @@ export async function deleteImage(db,id){
     }
     if(changed)await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(content)]);
     return {ok:true};
+  });
+}
+
+async function siteImageReferences(sql){
+  const [row]=await sql('SELECT data FROM store_content WHERE id=1');
+  const content=JSON.parse(row.data);
+  const references=new Map();
+  function add(url,replace){
+    if(!url)return;
+    if(!references.has(url))references.set(url,[]);
+    references.get(url).push(replace);
+  }
+  for(const [kind,fields] of Object.entries(storefrontImageFields)){
+    for(const item of content[kind]||[])for(const field of fields){
+      add(item[field],url=>{item[field]=url});
+    }
+  }
+  for(const slot of ['footerDesktop','footerMobile']){
+    const logos={...defaultLogos,...content.logos};
+    add(logos[slot],url=>{content.logos={...content.logos,[slot]:url}});
+  }
+  const changedProducts=new Map();
+  for(const row of await sql('SELECT id,data FROM products')){
+    const product=JSON.parse(row.data);
+    const images=product.images??['/media/product-'+row.id+'.jpg'];
+    images.forEach((image,index)=>add(imagePath(image),url=>{
+      product.images??=images;
+      product.images[index]=typeof image==='string'?url:{...image,src:url};
+      changedProducts.set(row.id,product);
+    }));
+  }
+  return {references,content,changedProducts};
+}
+
+export async function conversionQueue(db){
+  const {references}=await siteImageReferences(db.sql);
+  const mime=new Map((await db.sql('SELECT id,mime FROM store_media')).map(row=>[mediaPrefix+row.id,row.mime]));
+  return [...references.keys()].filter(url=>(mime.get(url)||bundledImageType(url))!=='image/webp');
+}
+
+export async function convertSiteImage(db,url){
+  if(typeof url!=='string')throw new RequestError(400,'Choose a site image.');
+  const id=/^\/api\/media\/([a-f0-9]{64})$/.exec(url)?.[1];
+  const bundled=url.startsWith('/media/') && bundledImageType(url);
+  if(!id && !bundled)throw new RequestError(400,'Unsupported image location.');
+  return db.transaction(async sql=>{
+    await sql('UPDATE store_content SET id=id WHERE id=1');
+    const {references,content,changedProducts}=await siteImageReferences(sql);
+    const uses=references.get(url);
+    if(!uses || bundled==='image/webp')return {converted:false};
+    if(id){
+      const [row]=await sql('SELECT mime,data FROM store_media WHERE id=?',[id]);
+      if(!row)throw new RequestError(404,'Original image is missing.');
+      if(row.mime==='image/webp')return {converted:false};
+      const bytes=await encodeWebp(Buffer.from(row.data,'base64'));
+      // Preserve every existing link while replacing the original bytes.
+      await sql('UPDATE store_media SET mime=?,data=? WHERE id=?',['image/webp',bytes.toString('base64'),id]);
+    }else{
+      const file=new URL('../../Q-Frontend-Nextjs/public'+url,import.meta.url);
+      const replacement=await storeWebp(sql,await encodeWebp(await readFile(file)));
+      for(const replace of uses)replace(replacement.url);
+      for(const [id,product] of changedProducts){
+        await sql('UPDATE products SET data=? WHERE id=?',[JSON.stringify(product),id]);
+      }
+      await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(content)]);
+    }
+    return {converted:true};
   });
 }

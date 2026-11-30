@@ -1,5 +1,5 @@
 import {setLogo} from './content.mjs';
-import {listImages,deleteImage,bundledImageType} from './media-manager.mjs';
+import {conversionQueue,convertSiteImage,listImages,deleteImage,bundledImageType} from './media-manager.mjs';
 import {importDriveImage} from './drive-images.mjs';
 import {importProducts,mutate,upload,serveMedia} from './content.mjs';
 import {localDatabasePath} from './paths.mjs';
@@ -152,6 +152,8 @@ export async function centralHandler(db,origin,onCreate){
             return {ok:true};
           });
         }else if(req.method==='POST' && path==='/admin/logos'){result=await setLogo(db,body);
+        }else if(req.method==='GET' && path==='/admin/images/conversion-queue'){result=await conversionQueue(db);
+        }else if(req.method==='POST' && path==='/admin/images/convert'){result=await convertSiteImage(db,body.url);
         }else if(req.method==='GET' && path==='/admin/images'){result=await listImages(db);
         }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id);
         }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');

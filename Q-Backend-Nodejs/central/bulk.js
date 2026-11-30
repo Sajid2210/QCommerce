@@ -17,7 +17,7 @@ async function productTemplate(){
     'Enter a color name and a primary #RRGGBB. For two-tone paint, enter a second #RRGGBB.',
     'Enter whole numbers for prices and stock, including zero where applicable.',
     'Drive image 1 to 5 are optional. Paste a Google Drive file link in each cell, main image first.',
-    'Set Drive access to Anyone with the link. Use a downloadable JPEG, PNG or WebP up to 5.9 MB.',
+    'Set Drive access to Anyone with the link. Use a downloadable image up to 5.9 MB. Images are converted to WebP.',
     'Featured and Best seller accept Yes or No. A blank cell means No.'];
   const result=await api('workbook-template',{...catalogChoices(),headers:productColumns,notes});
   const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));

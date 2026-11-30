@@ -270,14 +270,29 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
 }
 export async function upload(db,{data}){
   check(typeof data==='string' && /^[A-Za-z0-9+/]+=*$/.test(data),'Invalid image.');
-  const bytes=Buffer.from(data,'base64');
-  let mime;
-  if(bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a')mime='image/png';
-  if(bytes.subarray(0,3).toString('hex')==='ffd8ff')mime='image/jpeg';
-  if(bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP')mime='image/webp';
-  check(mime,'Upload a JPEG, PNG or WebP image.');
+  const input=Buffer.from(data,'base64');
+  check(input.length<=5900000,'Choose an image up to 5.9 MB.');
+  return storeWebp(db.sql,await encodeWebp(input));
+}
+export async function encodeWebp(input){
+  const {default:sharp}=await import('sharp');
+  let bytes;
+  try{
+    const options={limitInputPixels:64000000};
+    const metadata=await sharp(input,options).metadata();
+    const animated=metadata.pages>1 && ['gif','webp'].includes(metadata.format);
+    const image=sharp(input,{...options,animated});
+    if(!animated)image.autoOrient();
+    bytes=await image.webp({quality:85,alphaQuality:100}).toBuffer();
+  }catch{
+    throw new RequestError(400,'Could not convert this image. Check the file or export it as JPEG or PNG and try again.');
+  }
+  return bytes;
+}
+export async function storeWebp(sql,bytes){
   const id=createHash('sha256').update(bytes).digest('hex');
-  await db.sql('INSERT INTO store_media(id,mime,data) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING',[id,mime,data]);
+  await sql('INSERT INTO store_media(id,mime,data) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING',
+    [id,'image/webp',bytes.toString('base64')]);
   return {url:'/api/media/'+id};
 }
 export async function serveMedia(db,id,res){

@@ -94,8 +94,8 @@ function editor(kind,record){
   const flag=(key,label,on)=>select(key,label,[['false','No'],['true','Yes']],String(!!on));
   const mediaFields={}, mediaBox=(key,label,current,multiple=false)=>{
     mediaFields[key]={list:[...current],changed:false,multiple};
-    if(multiple)return '<fieldset class="product-section gallery-section" data-media="'+key+'"><legend>Product gallery</legend><label class="gallery-upload">Upload images<input type="file" accept="image/png,image/jpeg,image/webp" multiple><span>JPG, PNG or WebP · up to 5.9 MB each</span></label><div class="images"></div><p class="hint">Drag images to reorder. The first image appears on product cards.</p></fieldset>';
-    return '<fieldset class="product-section gallery-section single-image" data-media="'+key+'"><legend>'+label+'</legend><div class="images"></div><label class="gallery-upload">Choose image<input type="file" accept="image/png,image/jpeg,image/webp"><span>JPG, PNG or WebP · up to 5.9 MB</span></label></fieldset>';
+    if(multiple)return '<fieldset class="product-section gallery-section" data-media="'+key+'"><legend>Product gallery</legend><label class="gallery-upload">Upload images<input type="file" accept="image/*,.tif,.tiff,.avif" multiple><span>Converted to WebP · up to 5.9 MB each</span></label><div class="images"></div><p class="hint">Drag images to reorder. The first image appears on product cards.</p></fieldset>';
+    return '<fieldset class="product-section gallery-section single-image" data-media="'+key+'"><legend>'+label+'</legend><div class="images"></div><label class="gallery-upload">Choose image<input type="file" accept="image/*,.tif,.tiff,.avif"><span>Converted to WebP · up to 5.9 MB</span></label></fieldset>';
   };
   let html='<fieldset class="product-section"><legend>'+names[kind]+' information</legend><div class="product-fields">';
   if(kind!=='banners')html+=field(isProduct?'name':'title','Title',r.name||r.title,'text','required');
