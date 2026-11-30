@@ -1,5 +1,5 @@
 async function drawImages(){
-  $('content').innerHTML=box('Store images','<div class="actions"><span id="imageCount"></span><button type="button" id="convertSiteImages">Convert site images to WebP</button></div>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
+  $('content').innerHTML=box('Store images','<span id="imageCount"></span>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
   const grid=$('mediaGrid'),count=$('imageCount');
   try{
     const images=await api('images');
@@ -15,28 +15,6 @@ async function drawImages(){
       }).join('')||'<p class="empty">No images found.</p>';
     }
     render();
-    $('convertSiteImages').onclick=async event=>{
-      const btn=event.currentTarget;
-      if(!confirm('Convert product, category, slider, blog and footer logo images to WebP? Original database images will be replaced.'))return;
-      btn.disabled=true;
-      let converted=0;
-      const failures=[];
-      try{
-        const queue=await api('images/conversion-queue');
-        for(const [index,url] of queue.entries()){
-          if(!token)break;
-          if(grid.isConnected)$('notice').textContent='Converting image '+(index+1)+' of '+queue.length+'...';
-          try{if((await api('images/convert',{url})).converted)converted++}
-          catch(error){failures.push(url+' ('+error.message+')')}
-        }
-        if(grid.isConnected){
-          await refresh();
-          $('notice').textContent='Converted '+converted+' images.'+
-            (failures.length?' Could not convert: '+failures.join(', '):'');
-        }
-      }catch(error){if(grid.isConnected)$('notice').textContent=error.message}
-      finally{btn.disabled=false}
-    };
     grid.onclick=async e=>{
       const btn=e.target.closest('[data-image]');if(!btn)return;
       const item=images.find(row=>row.id===btn.dataset.image);

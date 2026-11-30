@@ -274,7 +274,7 @@ export async function upload(db,{data}){
   check(input.length<=5900000,'Choose an image up to 5.9 MB.');
   return storeWebp(db.sql,await encodeWebp(input));
 }
-export async function encodeWebp(input){
+async function encodeWebp(input){
   const {default:sharp}=await import('sharp');
   let bytes;
   try{
@@ -289,7 +289,7 @@ export async function encodeWebp(input){
   }
   return bytes;
 }
-export async function storeWebp(sql,bytes){
+async function storeWebp(sql,bytes){
   const id=createHash('sha256').update(bytes).digest('hex');
   await sql('INSERT INTO store_media(id,mime,data) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING',
     [id,'image/webp',bytes.toString('base64')]);
