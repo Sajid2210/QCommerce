@@ -69,6 +69,18 @@ function Privacy() {
   </>;
 }
 
+function About() {
+  return <>
+    <p>Quesec Rides is the online bicycle store of Kai Trading, based in Surat, Gujarat. We sell bicycles and cycling accessories to riders across India.</p>
+    <h2>Choosing your bicycle</h2>
+    <p>A bicycle for a daily commute has a different job from one you fold away after a weekend ride. When you <a href="/catalog">browse our bicycles</a>, check the wheel size, frame and gearing for the model you like. If you are deciding between two models, tell us where you ride, how much space you have to store your bicycle and your budget. We can help you compare the details that matter to you.</p>
+    <h2>From our store to your door</h2>
+    <p>We ship with Delhivery. If a part arrives damaged in transit or you receive the wrong parcel, get in touch within five days of delivery with your order number. Our <a href="/page/refund-policy">Refund Policy</a> explains how we arrange replacements and handle cancellations.</p>
+    <h2>Talk to Kai Trading</h2>
+    <p>For advice on a bicycle, a wholesale enquiry or help with an existing order, <a href="/page/contact-us">contact us by phone or WhatsApp</a>. You can also find our registered business address and GST details there.</p>
+  </>;
+}
+
 function Contact() {
   return <>
     <p>For product advice, wholesale enquiries, order support or privacy requests, get in touch with Kai Trading, the business behind Quesec Rides.</p>
@@ -88,7 +100,7 @@ function Contact() {
   </>;
 }
 
-const sections = { 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'contact-us': Contact };
+const sections = { 'about-us': About, 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'contact-us': Contact };
 export default function StorePage({ slug }) {
   const Section = sections[slug];
   return <main className="store-policy">
