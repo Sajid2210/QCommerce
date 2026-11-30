@@ -1,0 +1,15 @@
+# Local catalog fixtures excluded from the frontend and admin release archives.
+18cc721a7ce1.jpg export-ignore
+36ef33815504.jpg export-ignore
+ab3323714500.jpg export-ignore
+b14a6d6de532.jpg export-ignore
+efc36fca97f0.jpg export-ignore
+fbc2aae40865.jpg export-ignore
+product-0.jpg export-ignore
+product-1.jpg export-ignore
+product-2.jpg export-ignore
+product-3.jpg export-ignore
+product-4.jpg export-ignore
+product-5.jpg export-ignore
+product-6.jpg export-ignore
+product-7.jpg export-ignore

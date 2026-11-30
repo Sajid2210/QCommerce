@@ -25,7 +25,7 @@ test('Q-central content edits persist, preserve PDP data and drive public catalo
     const save=(kind,id,fields,extra={})=>post('manage',{kind,id,fields,action:'save',...extra});
     let store=commerce(db),state=()=>store.storefront();
     const initial=await state(),p=initial.products[0],reviews=await productReviews(store,p);
-    const imageBytes=await readFile(new URL('../../Q-Frontend-Nextjs/public/media/product-0.jpg',import.meta.url));
+    const imageBytes=await readFile(new URL('../../Q-Frontend-Nextjs/public/media/quesec-logo-footer.png',import.meta.url));
     const {url:image}=await post('upload',{data:imageBytes.toString('base64')});
     await store.media(image.split('/').pop(),{setHeader(){},end(bytes){assert.equal(bytes.toString('ascii',8,12),'WEBP')}});
     await save('categories',null,{title:'Touring',slug:'touring',parent:'',description:'Tour collections',image},{visible:true});

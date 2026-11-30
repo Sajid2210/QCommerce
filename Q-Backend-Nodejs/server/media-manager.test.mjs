@@ -1,3 +1,4 @@
+import {readdir} from 'node:fs/promises';
 import sharp from 'sharp';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,8 +11,11 @@ test('image library includes legacy storefront photos even before the first data
   try{
     await initialize(db);
     const initial=await listImages(db);
+    const files=await readdir(new URL('../../Q-Frontend-Nextjs/public/media/',import.meta.url));
+    assert.ok(initial.some(i=>i.url==='/media/quesec-logo-footer.png' && i.source==='bundled'));
     for(const [filename,product] of [['product-0.jpg','Ridgeway 29'],['product-1.jpg','Veloce R1']]){
       const photo=initial.find(i=>i.url==='/media/'+filename);
+      if(!files.includes(filename)){assert.equal(photo,undefined);continue}
       assert.equal(photo.source,'bundled');
       assert.ok(photo.uses.includes(product));
     }
