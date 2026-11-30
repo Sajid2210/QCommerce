@@ -1,11 +1,13 @@
+import { imageProps } from '../lib/image-props';
 import { useStore } from './Storefront';
 import { money, photo } from '../lib/catalog.mjs';
-export default function ProductCard({ base: p, preview = false }) {
+export default function ProductCard({ base: p, preview = false, offset }) {
   const { content, buy } = useStore();
   const series=content?.series?.find(s=>s.id===p.seriesId);
   return (
     <article
       className={'feature-card' + (preview ? ' is-preview' : '')}
+      data-offset={offset}
       inert={preview}
       aria-hidden={preview || undefined}
     >
@@ -18,7 +20,7 @@ export default function ProductCard({ base: p, preview = false }) {
       </div>
       <div className="feature-image">
         <a href={p.path}>
-          <img className="product-photo" width="768" height="512" src={photo(p)} alt={p.name} />
+          <img className="product-photo" {...imageProps(photo(p),768,512,'(max-width:760px) 83vw, (max-width:1575px) 33vw, 520px')} loading="lazy" alt={p.name} />
         </a>
 
       </div>

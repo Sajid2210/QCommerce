@@ -1,3 +1,5 @@
+import Head from 'next/head';
+import { imageProps } from '../lib/image-props';
 import ScrollRail from './ScrollRail';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from './Storefront';
@@ -75,16 +77,25 @@ function Dots({ items, index, onSelect, group, className, id }) {
 }
 export function Hero({ banners }) {
   const { index, setIndex, move, events } = useSlides(banners.length);
+  const [firstLoaded,setFirstLoaded] = useState(false);
   if (!banners.length) return null;
   return (
     <section id="heroSlider" className="banner-slider" aria-label="Featured bikes" {...events}>
+      <Head>
+        <link key="mobile-hero" rel="preload" as="image" media="(max-width:800px)"
+          imageSrcSet={imageProps(banners[0].mobile, 360, 240, '100vw').srcSet}
+          imageSizes="100vw" href={banners[0].mobile} fetchPriority="high" />
+        <link key="desktop-hero" rel="preload" as="image" media="(width > 800px)"
+          imageSrcSet={imageProps(banners[0].desktop, 1920, 530, '100vw').srcSet}
+          imageSizes="100vw" href={banners[0].desktop} fetchPriority="high" />
+      </Head>
       <div id="heroTrack" style={{ transform: 'translateX(-' + index * 100 + '%)' }}>
         {banners.map((b, i) => (
           <a key={b.id} href={b.path} inert={i !== index}>
-            <picture>
-              <source media="(max-width:800px)" width="360" height="240" srcSet={b.mobile} />
-              <img width="1920" height="530" fetchPriority={i === 0 ? 'high' : 'auto'} src={b.desktop} alt={b.alt} />
-            </picture>
+            {(i === index || firstLoaded && (i === (index+1)%banners.length || i === (index+banners.length-1)%banners.length)) && <picture>
+              <source media="(max-width:800px)" width="360" height="240" sizes="100vw" srcSet={imageProps(b.mobile, 360, 240, '100vw').srcSet || b.mobile} />
+              <img {...imageProps(b.desktop,1920,530,'100vw')} loading="eager" fetchPriority={i === index ? 'high' : 'low'} onLoad={()=>setFirstLoaded(true)} alt={b.alt} />
+            </picture>}
           </a>
         ))}
       </div>
@@ -151,7 +162,7 @@ export function Featured({ id, title, relatedTo }) {
   const move = (step) => go(index + step, step);
   const swipe = useSwipe(move);
   if (!list.length) return null;
-  const offsets = Array.from({ length: visible + (paging ? 2 : 0) }, (_, i) => i - (paging ? 1 : 0));
+  const offsets = list.length === 1 ? [0] : list.length === 2 ? [-1,0,1] : [-1,0,1,2];
   return (
     <section id={id} className={'featured' + (paging ? ' can-slide' : '')}>
       <h2>{title}</h2>
@@ -175,13 +186,14 @@ export function Featured({ id, title, relatedTo }) {
         </div>
       )}
       <div className="featured-stage">
-        <div className="featured-track" ref={track} {...swipe}>
+        <div className="featured-track" data-count={list.length} ref={track} {...swipe}>
           {offsets.map((offset) => {
             const p = list[(index + offset + list.length) % list.length],
               preview = offset < 0 || offset >= visible;
             return (
               <ProductCard
-                key={p.id + '-' + (preview ? offset : 'visible')}
+                key={p.id + '-' + offset}
+                offset={offset}
                 base={p}
                 eligible={relatedTo ? undefined : selected}
                 excludeModel={relatedTo?.id}
@@ -236,7 +248,7 @@ export function Categories({ content, children }) {
           {models.map((p) => (
             <a key={p.id} className="shelf-card" href={collectionPath(p,content.categories)}>
               <span className="shelf-art">
-                <img src={p.image} alt="" />
+                <img {...imageProps(p.image, 320, 210, '(max-width:760px) 42vw, 240px')} loading="lazy" alt="" />
               </span>
               <span className="shelf-label">
                 {p.title}
@@ -263,7 +275,7 @@ export function Categories({ content, children }) {
                   <img
                     className="product-photo"
                     alt=""
-                    src={slide.image}
+                    {...imageProps(slide.image, 720, 540, '(max-width:760px) 90vw, 50vw')} loading="lazy"
                   />
                 </div>
               </article>

@@ -1,3 +1,7 @@
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/manrope-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Racing Sans One";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/racing-sans-one-latin-400-normal.woff2") format("woff2")}
 :root {
   --brand-carbon:#0D1013; --brand-ink:#111315;
   --action-primary:#C9271C; --action-primary-hover:#A91F17; --accent-performance:#E6392F;
@@ -808,3 +812,11 @@ footer button{color:inherit}
 .store-policy h2{margin:32px 0 8px;font-size:1.65rem}
 .store-policy p{margin:8px 0;line-height:1.7}
 .store-policy a{text-decoration:underline;text-underline-offset:3px}
+
+@media(min-width:761px){.featured-track[data-count="2"]>[data-offset="-1"]{display:none}}
+@media(max-width:760px){
+ .featured-track>[data-offset="2"]{display:none}
+ .featured-track>[data-offset="-1"],.featured-track>[data-offset="1"]{opacity:.3;transform:scale(.93);pointer-events:none}
+ .featured .feature-image>a{position:absolute;inset:0}
+ .featured .feature-image .product-photo{height:100%;object-fit:contain}
+}

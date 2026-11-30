@@ -54,7 +54,7 @@ export default function StoreFooter({ logos, categories, categoryIds = [], show 
     <div className="footer-secondary">
       <section><h2>Available on Amazon</h2>
         <a className="footer-amazon" href={amazonUrl} target="_blank" rel="noopener noreferrer" aria-label="Shop Quesec Rides on Amazon">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/0/06/Amazon_2024.svg" width="148" height="50" alt="Amazon" />
+          <img src="/media/amazon.svg" width="50" height="50" loading="lazy" alt="Amazon" />
         </a>
       </section>
       <section><h2>Secure payments</h2><div className="footer-payments">

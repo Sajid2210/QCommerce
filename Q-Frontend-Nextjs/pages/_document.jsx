@@ -4,10 +4,7 @@ export default function Document() {
     <Html lang="en-IN">
       <Head>
         <meta name="theme-color" content="#0D1013" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Manrope:wght@400..700&family=Racing+Sans+One&display=swap"
-        />
+        <link rel="preload" href="/fonts/racing-sans-one-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </Head>
       <body>
         <Main />
