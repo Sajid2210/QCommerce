@@ -1,16 +1,21 @@
+let imageView='uploads';
 async function drawImages(){
-  $('content').innerHTML=box('Store images','<span id="imageCount"></span>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
+  $('content').innerHTML=box('Store images','<div class="actions"><label>Show <select id="imageView"><option value="uploads">Database uploads</option><option value="unused">Unused database uploads</option><option value="all">All images</option></select></label><span id="imageCount"></span></div>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
   const grid=$('mediaGrid'),count=$('imageCount');
   try{
     const images=await api('images');
     if(!grid.isConnected)return;
+    const filter=$('imageView');
+    filter.value=imageView;
+    filter.onchange=()=>{imageView=filter.value;render()};
     function render(){
-      count.textContent=images.length+' '+(images.length===1?'image':'images');
-      grid.innerHTML=images.map(({id,url,mime,name,source,uses})=>{
+      const visible=images.filter(item=>imageView==='all'||item.source==='upload' && (imageView!=='unused'||!item.uses.length));
+      count.textContent=visible.length+' '+(visible.length===1?'image':'images');
+      grid.innerHTML=visible.map(({id,url,mime,name,source,uses})=>{
         const uploaded=source==='upload';
         const usage=uses.length?uses.join(', '):uploaded?'Unused':'Storefront asset';
         return '<article class="media-card"><a href="'+safe(url)+'" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="'+safe(url)+'" alt="'+safe(name)+'"></a>'+
-          '<div class="media-info"><strong>'+safe(name)+'</strong><span>'+safe(mime.split('/')[1].toUpperCase())+' · '+(uploaded?'Database upload':'Frontend file')+'</span><p>'+safe(usage)+'</p>'+
+          '<div class="media-info"><strong>'+safe(name)+'</strong><span>'+safe(mime.split('/')[1].toUpperCase())+' · '+(uploaded?'Database upload':'Bundled file (outside database)')+'</span><p>'+safe(usage)+'</p>'+
           (uploaded?button('Delete','data-image="'+safe(id)+'"'):'')+'</div></article>';
       }).join('')||'<p class="empty">No images found.</p>';
     }
@@ -18,10 +23,12 @@ async function drawImages(){
     grid.onclick=async e=>{
       const btn=e.target.closest('[data-image]');if(!btn)return;
       const item=images.find(row=>row.id===btn.dataset.image);
-      if(!item||!confirm('Permanently delete this image? It will be removed from product galleries. Store content using it will display the Quesec logo.'))return;
+      if(!item)return;
+      const unusedOnly=!item.uses.length;
+      if(!confirm(unusedOnly?'Permanently delete this unused database upload?':'Permanently delete this image and remove it from the listed uses?'))return;
       btn.disabled=true;
       try{
-        await api('images/delete',{id:item.id});
+        await api('images/delete',{id:item.id,unusedOnly});
         images.splice(images.indexOf(item),1);render();
         if(grid.isConnected){await refresh();$('notice').textContent='Image deleted.'}
       }catch(err){$('notice').textContent=err.message;btn.disabled=false}

@@ -153,7 +153,7 @@ export async function centralHandler(db,origin,onCreate){
           });
         }else if(req.method==='POST' && path==='/admin/logos'){result=await setLogo(db,body);
         }else if(req.method==='GET' && path==='/admin/images'){result=await listImages(db);
-        }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id);
+        }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id,body.unusedOnly===true);
         }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');
         }else if(req.method==='POST' && path==='/admin/reviews'){result=await shop.manageReview(body);
         }else if(req.method==='POST' && path==='/admin/coupons/delete'){result=await db.transaction(sql=>removeCoupon(sql,body.previous));

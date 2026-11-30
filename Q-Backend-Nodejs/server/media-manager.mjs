@@ -33,12 +33,17 @@ export async function listImages(db){
   const images=await db.sql('SELECT id,mime FROM store_media ORDER BY id');
   const entries=[...images.map(image=>({...image,url:mediaPrefix+image.id,name:image.id.slice(0,10),source:'upload'})),...await bundledImages()];
   const uses=new Map(entries.map(image=>[image.url,new Set()]));
-  for(const row of await db.sql('SELECT data FROM products')){
+  await collectUses(db.sql,uses);
+  return entries.map(image=>({...image,uses:[...uses.get(image.url)]}));
+}
+
+async function collectUses(sql,uses){
+  for(const row of await sql('SELECT data FROM products')){
     const p=JSON.parse(row.data);
     const gallery=p.images??['/media/product-'+p.id+'.jpg'];
     for(const image of gallery.length?gallery:[placeholder])uses.get(imagePath(image))?.add(p.name);
   }
-  const [row]=await db.sql('SELECT data FROM store_content WHERE id=1');
+  const [row]=await sql('SELECT data FROM store_content WHERE id=1');
   const content=JSON.parse(row.data);
   for(const [slot,url] of Object.entries({...defaultLogos,...content.logos})){
     uses.get(url)?.add(slot.replace(/(Mobile|Desktop)/,' $1')+' logo');
@@ -46,16 +51,20 @@ export async function listImages(db){
   for(const [kind,fields] of Object.entries(storefrontImageFields)){
     for(const item of content[kind]||[])for(const field of fields)uses.get(item[field])?.add(item.title||item.alt||item.description||kind);
   }
-  return entries.map(image=>({...image,uses:[...uses.get(image.url)]}));
 }
 
-export async function deleteImage(db,id){
+export async function deleteImage(db,id,unusedOnly=false){
   if(typeof id!=='string'||!/^([a-f0-9]{64})$/.test(id))throw new RequestError(400,'Select a stored image.');
   return db.transaction(async sql=>{
     await sql('UPDATE store_content SET id=id WHERE id=1');
+    const path=mediaPrefix+id;
+    if(unusedOnly){
+      const labels=new Set();
+      await collectUses(sql,new Map([[path,labels]]));
+      if(labels.size)throw new RequestError(409,'This image is now in use. Refresh the list before deleting.');
+    }
     const removed=await sql('DELETE FROM store_media WHERE id=? RETURNING id',[id]);
     if(!removed.length)throw new RequestError(404,'Image already removed.');
-    const path=mediaPrefix+id;
     for(const row of await sql('SELECT id,data FROM products WHERE data LIKE ?',['%'+path+'%'])){
       const p=JSON.parse(row.data);
       if(!p.images?.some(image=>imagePath(image)===path))continue;
