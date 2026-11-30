@@ -8,10 +8,10 @@ function confirmation(order){
   if(shipping.discount)lines.push('Coupon '+shipping.coupon+': −'+money.format(shipping.discount));
   return {
     to:shipping.email,
-    subject:'Your Quesec Bikes order is confirmed',
-    text:['Hi '+shipping.name+',','','Congratulations! Your Quesec Bikes order is confirmed.',
+    subject:'Your Quesec Rides order is confirmed',
+    text:['Hi '+shipping.name+',','','Congratulations! Your Quesec Rides order is confirmed.',
       'Order number: '+order.id,'',...lines,'',...(shipping.paidPaise!=null?['Paid online: '+money.format(shipping.paidPaise/100)]:[]),'Amount payable on delivery: '+money.format(shipping.duePaise!=null?shipping.duePaise/100:order.total),
-      '','Thank you for choosing Quesec Bikes.'].join('\n')
+      '','Thank you for choosing Quesec Rides.'].join('\n')
   };
 }
 

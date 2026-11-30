@@ -1,11 +1,12 @@
+import { storePages } from '../lib/store-pages.mjs';
 import StoreLogo from './StoreLogo';
 import { collectionPath, amazonUrl } from '../lib/catalog.mjs';
 
 const socials = [
-  ['Instagram', process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://www.instagram.com/explore/tags/quesecbikes/'],
-  ['Facebook', process.env.NEXT_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/search/pages/?q=Quesec%20Bikes'],
-  ['X (Twitter)', process.env.NEXT_PUBLIC_X_URL || 'https://x.com/search?q=Quesec%20Bikes'],
-  ['YouTube', process.env.NEXT_PUBLIC_YOUTUBE_URL || 'https://www.youtube.com/results?search_query=Quesec+Bikes'],
+  ['Instagram', process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://www.instagram.com/explore/tags/quesecrides/'],
+  ['Facebook', process.env.NEXT_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/search/pages/?q=Quesec%20Rides'],
+  ['X (Twitter)', process.env.NEXT_PUBLIC_X_URL || 'https://x.com/search?q=Quesec%20Rides'],
+  ['YouTube', process.env.NEXT_PUBLIC_YOUTUBE_URL || 'https://www.youtube.com/results?search_query=Quesec+Rides'],
 ];
 
 function SocialIcon({ name }) {
@@ -46,10 +47,13 @@ export default function StoreFooter({ logos, categories, categoryIds = [], show 
         <button onClick={() => show('wish')}>Wishlist</button>
         <a href="/cart">Cart</a><button onClick={() => show('info')}>Store information</button>
       </FooterMenu>
+      <FooterMenu title="Policies &amp; Contact">
+        {Object.entries(storePages).map(([slug,title]) => <a key={slug} href={'/page/'+slug}>{title}</a>)}
+      </FooterMenu>
     </div>
     <div className="footer-secondary">
       <section><h2>Available on Amazon</h2>
-        <a className="footer-amazon" href={amazonUrl} target="_blank" rel="noopener noreferrer" aria-label="Shop Quesec Bikes on Amazon">
+        <a className="footer-amazon" href={amazonUrl} target="_blank" rel="noopener noreferrer" aria-label="Shop Quesec Rides on Amazon">
           <img src="https://upload.wikimedia.org/wikipedia/commons/0/06/Amazon_2024.svg" width="148" height="50" alt="Amazon" />
         </a>
       </section>
@@ -63,6 +67,6 @@ export default function StoreFooter({ logos, categories, categoryIds = [], show 
         {socials.map(([name,url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><SocialIcon name={name}/></a>)}
       </div></section>
     </div>
-    <div className="footer-legal"><span>© {new Date().getUTCFullYear()} Quesec Bikes. All rights reserved.</span></div>
+    <div className="footer-legal"><span>© {new Date().getUTCFullYear()} Quesec Rides. All rights reserved.</span></div>
   </footer>;
 }

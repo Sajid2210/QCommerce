@@ -20,7 +20,7 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
   return (
     <main ref={main} id="purchasePage" data-route={checkout ? '/checkout' : '/cart'}>
       <Head>
-        <title>{`${confirmed ? 'Order confirmed' : title} | Quesec Bikes`}</title>
+        <title>{`${confirmed ? 'Order confirmed' : title} | Quesec Rides`}</title>
       </Head>
       <Breadcrumb>
         <a href="/">Home</a> /{' '}

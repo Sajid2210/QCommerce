@@ -25,7 +25,7 @@ export default function Search({ products, query, order, page }) {
   }
   return (
     <main id="categoryPage">
-      <Head><title>Search products | Quesec Bikes</title></Head>
+      <Head><title>Search products | Quesec Rides</title></Head>
       <div className="category-intro">
         <Breadcrumb>
           <a href="/">Home</a> / <span aria-current="page">Search</span>

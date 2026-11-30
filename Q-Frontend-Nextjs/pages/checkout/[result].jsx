@@ -28,10 +28,10 @@ export default function CheckoutResult({ result, order }) {
   const message = failed
     ? 'Your payment could not be completed. Return to checkout to try again or choose another payment method.'
     : !order ? 'We could not load this order confirmation. Reload this page or check your orders.'
-    : paid > 0 ? 'We received your payment and confirmed your order.' : 'Your order is confirmed. Thank you for shopping with Quesec Bikes.';
+    : paid > 0 ? 'We received your payment and confirmed your order.' : 'Your order is confirmed. Thank you for shopping with Quesec Rides.';
   return (
     <main className="payment-result">
-      <Head><title>{`${title} | Quesec Bikes`}</title><meta name="robots" content="noindex" /></Head>
+      <Head><title>{`${title} | Quesec Rides`}</title><meta name="robots" content="noindex" /></Head>
       <section className="purchase-card result-card" aria-labelledby="result-title">
         <span className={'result-symbol ' + (order ? 'result-success' : '')} aria-hidden="true">{order ? '✓' : '!'}</span>
         <h1 id="result-title">{title}</h1>

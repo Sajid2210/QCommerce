@@ -17,7 +17,7 @@ function formatted(text){
 export default function Blog({content,article}){
   const title=article?.title||'From the Blog';
   return <main className="blog-page">
-    <Head><title>{`${title} | Quesec Bikes`}</title></Head>
+    <Head><title>{`${title} | Quesec Rides`}</title></Head>
     <Breadcrumb><a href="/">Home</a> / {article?<a href="/blog">Blog</a>:'Blog'}</Breadcrumb>
     <h1>{title}</h1>
     {article?<article className="article-body">

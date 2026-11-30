@@ -1,3 +1,4 @@
+import { whatsappUrl } from '../lib/company.mjs';
 import { useEffect, useRef } from 'react';
 import { collectionPath, amazonUrl } from '../lib/catalog.mjs';
 
@@ -16,7 +17,6 @@ function Item({ name }) {
 
 export default function MobileNav({ categories, pathname, openSearch }) {
   const drawer = useRef(null);
-  const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g,'');
   useEffect(() => {
     const desktop = matchMedia('(min-width: 761px)');
     const close = () => { if (desktop.matches && drawer.current?.open) drawer.current.close(); };
@@ -29,9 +29,7 @@ export default function MobileNav({ categories, pathname, openSearch }) {
       <button type="button" aria-haspopup="dialog" aria-controls="mobileCategories" onClick={()=>drawer.current.showModal()}><Item name="Category" /></button>
       <button type="button" aria-haspopup="dialog" onClick={openSearch}><Item name="Search" /></button>
       <a href={amazonUrl} target="_blank" rel="noopener noreferrer"><Item name="Amazon" /></a>
-      <a href={whatsapp ? 'https://wa.me/'+whatsapp : 'https://wa.me/?text=Quesec%20Bikes'}
-        onClick={e=>{if(!whatsapp)e.currentTarget.href='https://wa.me/?text='+encodeURIComponent(document.title+' '+location.href)}}
-        target="_blank" rel="noopener noreferrer" aria-label={whatsapp ? 'Chat on WhatsApp' : 'Share on WhatsApp'}><Item name="WhatsApp" /></a>
+      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><Item name="WhatsApp" /></a>
     </nav>
     <dialog ref={drawer} id="mobileCategories" aria-labelledby="mobileCategoryTitle" onClick={e=>{
       if(e.target===drawer.current && e.clientY<drawer.current.getBoundingClientRect().top)drawer.current.close();

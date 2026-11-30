@@ -16,6 +16,11 @@ export async function initializeCoupons(sql) {
     amount INTEGER NOT NULL CHECK (amount > 0 AND (kind <> 'percent' OR amount <= 100)),
     CHECK ((product_id IS NULL) <> (category_id IS NULL))
   )`);
+  const schedule=await sql("INSERT INTO store_migrations(name) VALUES('coupon-schedule') ON CONFLICT(name) DO NOTHING RETURNING name");
+  if(schedule.length){
+    await sql('ALTER TABLE cart_coupons ADD COLUMN starts_at TEXT');
+    await sql('ALTER TABLE cart_coupons ADD COLUMN ends_at TEXT');
+  }
   const migrated=await sql("INSERT INTO store_migrations(name) VALUES('scoped-cart-coupons') ON CONFLICT(name) DO NOTHING RETURNING name");
   if(!migrated.length)return;
   const products=await sql('SELECT product,sku_key FROM product_identity');
@@ -32,7 +37,8 @@ export async function initializeCoupons(sql) {
 }
 
 async function couponRules(sql,categories) {
-  const rows=await sql('SELECT c.*,p.data AS product_data FROM cart_coupons c LEFT JOIN products p ON c.product_id=p.id ORDER BY c.code');
+  const now=new Date().toISOString();
+  const rows=await sql('SELECT c.*,p.data AS product_data FROM cart_coupons c LEFT JOIN products p ON c.product_id=p.id WHERE (c.starts_at IS NULL OR c.starts_at<=?) AND (c.ends_at IS NULL OR c.ends_at>?) ORDER BY c.code',[now,now]);
   return rows.flatMap(rule=>{
     const productOffer=rule.product_id!=null;
     const target=productOffer?JSON.parse(rule.product_data).name:categories.get(rule.category_id)?.title;

@@ -26,7 +26,7 @@ export default function Account(){
   async function logout(){
     try{await storeRequest('customer/logout',{});location.replace('/account')}catch(e){setError(e.message)}
   }
-  return <main className="customer-account"><Head><title>My account | Quesec Bikes</title></Head>
+  return <main className="customer-account"><Head><title>My account | Quesec Rides</title></Head>
     <section className="purchase-card form">
       <h1>{account===null?'Customer login':'My account'}</h1>
       {(error||cartLoadError)&&<p role="alert">{error||cartLoadError}</p>}

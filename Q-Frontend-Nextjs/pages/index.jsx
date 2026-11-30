@@ -18,8 +18,9 @@ export default function Home({ content }) {
     <main onClick={openInfo}>
       <Hero banners={content.banners} />
       <Featured id="featured" title="Featured Picks for Your Ride" />
-      <Categories content={content} />
-      <Featured id="bestSeller" title="Best Seller" />
+      <Categories content={content}>
+        <Featured id="bestSeller" title="Best Seller" />
+      </Categories>
       <HomeInfo blogs={content.blogs.filter(b=>b.featured)} />
     </main>
   );

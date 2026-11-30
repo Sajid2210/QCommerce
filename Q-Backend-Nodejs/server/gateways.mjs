@@ -26,7 +26,7 @@ export const gateways={
     if(isPayu(method)){
       const {key,salt,origin,live}=payuConfig();
       const url=origin+'/api/payments/payu-return/'+id;
-      const fields={key,txnid:id,amount:(amount/100).toFixed(2),productinfo:'Quesec Bikes order',firstname:shipping.name.split(/\s+/)[0],
+      const fields={key,txnid:id,amount:(amount/100).toFixed(2),productinfo:'Quesec Rides order',firstname:shipping.name.split(/\s+/)[0],
         email:shipping.email,phone:shipping.phone,surl:url,furl:url,curl:url};
       fields.hash=sha([key,id,fields.amount,fields.productinfo,fields.firstname,fields.email,...Array(10).fill(''),salt].join('|'));
       if(method==='upi')fields.enforce_paymethod='upi';
@@ -34,7 +34,7 @@ export const gateways={
     }
     const order=await razor('orders',{amount,currency:'INR',receipt:id});
     if(!order.id||order.amount!==amount||order.currency!=='INR')throw new RequestError(502,'Razorpay order amount mismatch.');
-    return {provider:'razorpay',order_id:order.id,key:process.env.RAZORPAY_API_key,amount,currency:'INR',name:'Quesec Bikes',
+    return {provider:'razorpay',order_id:order.id,key:process.env.RAZORPAY_API_key,amount,currency:'INR',name:'Quesec Rides',
       prefill:{name:shipping.name,email:shipping.email,contact:shipping.phone}};
   },
   async check(intent,proof){

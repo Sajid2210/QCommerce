@@ -6,7 +6,7 @@ export default function Document() {
         <meta name="theme-color" content="#0D1013" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Manrope:wght@400..700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Manrope:wght@400..700&family=Racing+Sans+One&display=swap"
         />
       </Head>
       <body>

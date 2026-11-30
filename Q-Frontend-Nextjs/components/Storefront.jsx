@@ -1,3 +1,4 @@
+import { whatsappUrl } from '../lib/company.mjs';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
@@ -14,7 +15,6 @@ import {
 } from '../lib/catalog.mjs';
 import ProductCard from './ProductCard';
 import MobileNav from './MobileNav';
-import StoreLogo from './StoreLogo';
 import StoreFooter from './StoreFooter';
 import StoreInfo from './StoreInfo';
 const Store = createContext(null);
@@ -245,7 +245,7 @@ export function Storefront({ products, children, content, isProductPage }) {
             <Icon name="menu" />
           </button>
         </div>
-        <StoreLogo placement="header" logos={content?.logos} />
+        <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC RIDES</a>
         <div id="tools">
           <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
             <Icon name="search" />
@@ -260,14 +260,14 @@ export function Storefront({ products, children, content, isProductPage }) {
       {children}
       {pathname !== '/cart' && !isCheckout && (
         <a className={'whatsapp-help' + (isProductPage ? ' product-help' : '')}
-          href={'https://wa.me/' + (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '') + '?text=' + encodeURIComponent('Hi, I need help with Quesec Bikes.')}
+          href={whatsappUrl + '?text=' + encodeURIComponent('Hi, I need help with Quesec Rides.')}
           target="_blank" rel="noopener noreferrer" aria-label="Need help? Open WhatsApp">
           <span className="help-label"><span className="help-text">Need help?</span></span><img src="/media/whatsapp.svg" alt="" width="48" height="48" />
         </a>
       )}
-      {pathname !== '/' && !isProductPage && pathname !== '/cart' && !isCheckout && <StoreInfo />}
+      {pathname !== '/' && !isProductPage && pathname !== '/cart' && !isCheckout && !pathname.startsWith('/page/') && <StoreInfo />}
       {(isCheckout || pathname==='/cart') ? (
-        <footer className={pathname==='/cart'?'checkout-footer cart-footer':'checkout-footer'}>© {new Date().getUTCFullYear()} Quesec Bikes. All rights reserved.</footer>
+        <footer className={pathname==='/cart'?'checkout-footer cart-footer':'checkout-footer'}>© {new Date().getUTCFullYear()} Quesec Rides. All rights reserved.</footer>
       ) : (
         <StoreFooter logos={content?.logos} categories={categories} categoryIds={content?.footerCategoryIds} show={show} />
       )}
@@ -385,7 +385,7 @@ export function Storefront({ products, children, content, isProductPage }) {
                 </>
               )}
               {panel === 'info' && (
-                <p>Quesec Bikes · India · INR. This browser remembers your guest cart and wishlist.</p>
+                <p>Quesec Rides · India · INR. This browser remembers your guest cart and wishlist.</p>
               )}
               {panel === 'error' && <p role="alert">{cartError}</p>}
             </div>

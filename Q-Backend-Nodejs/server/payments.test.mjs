@@ -12,7 +12,7 @@ test('UPI-only PayU and unrestricted PayU sign the exact hosted checkout fields'
     const {url,fields}=await gateways.open({...intent,method});
     assert.equal(url,'https://test.payu.in/_payment');
     assert.equal(fields.amount,'123.45');assert.equal(fields.enforce_paymethod,method==='upi'?'upi':undefined);
-    assert.equal(fields.hash,createHash('sha512').update('testkey|'+intent.id+'|123.45|Quesec Bikes order|Test|buyer@example.com|||||||||||testsalt').digest('hex'));
+    assert.equal(fields.hash,createHash('sha512').update('testkey|'+intent.id+'|123.45|Quesec Rides order|Test|buyer@example.com|||||||||||testsalt').digest('hex'));
   }
 });
 

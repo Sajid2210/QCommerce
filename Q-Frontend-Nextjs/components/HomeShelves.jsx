@@ -222,7 +222,7 @@ export function Featured({ id, title, relatedTo }) {
     </section>
   );
 }
-export function Categories({ content }) {
+export function Categories({ content, children }) {
   const models=content.homepageOrder.map(id=>content.categories.find(c=>c.id===id)).filter(Boolean);
   const campaigns=content.promos;
   const { index, setIndex, events } = useSlides(campaigns.length);
@@ -246,6 +246,7 @@ export function Categories({ content }) {
           ))}
         </ScrollRail>
       </section>}
+      {children}
       {!!campaigns.length && (
         <section id="categoryCampaign" className="category-campaign" {...events}>
           <div className="campaign-track" style={{ transform: 'translateX(-' + 100 * index + '%)' }}>

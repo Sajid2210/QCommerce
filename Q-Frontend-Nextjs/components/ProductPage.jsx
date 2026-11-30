@@ -40,7 +40,7 @@ function Product({ p, products, reviews, content }) {
   return (
     <main className="pdp" id="productPage">
       <Head>
-        <title>{`${p.name} | Quesec Bikes`}</title>
+        <title>{`${p.name} | Quesec Rides`}</title>
       </Head>
       <Breadcrumb>
         <a href="/">Home</a> /{' '}

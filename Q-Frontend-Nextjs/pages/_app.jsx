@@ -6,7 +6,7 @@ export default function App({ Component, pageProps }) {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Quesec Bikes</title>
+        <title>Quesec Rides</title>
       </Head>
       <Storefront isProductPage={pageProps.productId != null} content={pageProps.content} products={pageProps.products || []}>
         {pageProps.unavailable ? (

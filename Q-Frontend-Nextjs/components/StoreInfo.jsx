@@ -1,3 +1,5 @@
+import { contactPhone } from '../lib/company.mjs';
+
 export default function StoreInfo() {
   return (
     <>
@@ -10,11 +12,7 @@ export default function StoreInfo() {
             <dl>
               <div>
                 <dt>Phone</dt>
-                <dd data-contact="phone">Coming soon</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd data-contact="email">Coming soon</dd>
+                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
               </div>
             </dl>
           </article>
@@ -24,11 +22,7 @@ export default function StoreInfo() {
             <dl>
               <div>
                 <dt>Phone</dt>
-                <dd data-contact="phone">Coming soon</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd data-contact="email">Coming soon</dd>
+                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
               </div>
             </dl>
           </article>
@@ -38,11 +32,7 @@ export default function StoreInfo() {
             <dl>
               <div>
                 <dt>Phone</dt>
-                <dd data-contact="phone">Coming soon</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd data-contact="email">Coming soon</dd>
+                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
               </div>
             </dl>
           </article>

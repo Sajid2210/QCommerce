@@ -31,7 +31,7 @@ export default function HomeInfo({blogs}) {
             <h2 id="journeyTitle">Our Journey</h2>
             <p className="journey-lead">Some rides get you to work. Others take the long way home.</p>
             <p>
-              At Quesec Bikes, we start with a simple question: where do you want to ride? For some
+              At Quesec Rides, we start with a simple question: where do you want to ride? For some
               riders, it&#8217;s the familiar streets of a morning commute. For others, it&#8217;s the
               trail they&#8217;ve passed a hundred times and finally decided to try.
             </p>

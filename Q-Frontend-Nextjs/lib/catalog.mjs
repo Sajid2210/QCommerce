@@ -1,4 +1,4 @@
-export const amazonUrl = process.env.NEXT_PUBLIC_AMAZON_URL || 'https://www.amazon.in/s?k=Quesec+Bikes';
+export const amazonUrl = process.env.NEXT_PUBLIC_AMAZON_URL || 'https://www.amazon.in/s?k=Quesec+Rides';
 export const bikeTypes = ['Mountain', 'Road', 'City', 'Electric', 'Dirt'];
 export const scopes = ['All products', 'All bikes', ...bikeTypes, 'Accessories'];
 export const sorts = { featured: 'Featured', low: 'Price: low to high', high: 'Price: high to low' };

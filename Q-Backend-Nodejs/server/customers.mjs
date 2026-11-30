@@ -35,7 +35,7 @@ export async function initializeCustomers(sql){
 }
 
 async function sendEmail(email,code){
-  return sendStoreEmail({to:email,subject:'Your Quesec Bikes verification code',text:'Your verification code is '+code+'. It expires in 10 minutes. If you did not request this, ignore this email.'});
+  return sendStoreEmail({to:email,subject:'Your Quesec Rides verification code',text:'Your verification code is '+code+'. It expires in 10 minutes. If you did not request this, ignore this email.'});
 }
 
 export function customerAccounts(db,deliver=sendEmail,now=Date.now){

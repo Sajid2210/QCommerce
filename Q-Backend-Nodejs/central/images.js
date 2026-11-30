@@ -30,7 +30,7 @@ async function drawImages(){
 }
 
 function drawLogos(){
-  const sections=['Header','Footer'];
+  const sections=['Footer'];
   const panel=$('content');
   panel.innerHTML=sections.map(section=>box(section+' logos','',
     '<div class="logo-grid">'+['Desktop','Mobile'].map(device=>{

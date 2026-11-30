@@ -28,6 +28,6 @@ Before finishing a UI change, inspect the affected section together with its nei
 
 ## Internal project vocabulary
 
-Velora is Vikas's private shorthand for the animated "Featured Picks for Your Ride" product carousel directly below the Quesec Bikes hero. It shows two featured cards on desktop and one on mobile, with faded side previews, category filters, swipe, arrows and dots. Use the name only in project conversations and internal notes. The storefront label is "Featured Picks for Your Ride".
+Velora is Sajid's private shorthand for the animated "Featured Picks for Your Ride" product carousel directly below the Quesec Bikes hero. It shows two featured cards on desktop and one on mobile, with faded side previews, category filters, swipe, arrows and dots. Use the name only in project conversations and internal notes. The storefront label is "Featured Picks for Your Ride".
 
 Reuse the shared Velora productCard renderer for every storefront product listing, including search, category grids and carousels. Subcategory URLs use /<category-slug>/<subcategory-slug>.

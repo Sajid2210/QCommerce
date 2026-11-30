@@ -342,14 +342,26 @@ function collectionEditor(kind,record,current){
   };
 }
 
+function couponIst(iso){
+  return iso?new Date(Date.parse(iso)+330*60000).toISOString().slice(0,16):'';
+}
 function drawCoupons(){
   const rows=data.coupons.map(c=>{
     const product=c.product_id!=null;
     const target=product?data.products.find(p=>p.id===c.product_id)?.name:data.categories.find(cat=>cat.id===c.category_id)?.title;
     const discount=c.kind==='percent'?c.amount+'%':money(c.amount);
-    return '<tr><td><b>'+safe(c.code)+'</b></td><td>'+safe(discount)+'</td><td>'+(product?'Product':'Category')+'</td><td>'+safe(target)+'</td><td><a href="#coupons/'+safe(c.code)+'" aria-label="Edit '+safe(c.code)+'">Edit</a></td></tr>';
+    return '<tr><td><b>'+safe(c.code)+'</b></td><td>'+safe(discount)+'</td><td>'+(product?'Product':'Category')+'</td><td>'+safe(target)+'</td><td>'+ (couponIst(c.starts_at).replace('T',' ')||'Any time')+'<br>'+ (couponIst(c.ends_at).replace('T',' ')||'No expiry')+'</td><td><a href="#coupons/'+safe(c.code)+'" aria-label="Edit '+safe(c.code)+'">Edit</a> <button type="button" data-delete-coupon="'+safe(c.code)+'">Delete</button></td></tr>';
   });
-  $('content').innerHTML=box('Manage Coupons',button('Create Coupon','id="createCoupon"'),table(['Code','Discount','Applies to','Product / Category','Actions'],rows,'No coupons yet.'));
+  $('content').innerHTML=box('Manage Coupons',button('Create Coupon','id="createCoupon"'),table(['Code','Discount','Applies to','Product / Category','Start / End (IST)','Actions'],rows,'No coupons yet.'));
+  for(const btn of document.querySelectorAll('[data-delete-coupon]')){
+    btn.onclick=async()=>{
+      const previous=data.coupons.find(c=>c.code===btn.dataset.deleteCoupon);
+      if(!confirm('Delete coupon '+previous.code+'?'))return;
+      btn.disabled=true;
+      try{await api('coupons/delete',{previous});await refresh();$('notice').textContent='Coupon deleted.'}
+      catch(error){$('notice').textContent=error.message;btn.disabled=false}
+    };
+  }
   $('createCoupon').onclick=()=>{location.hash='coupons/new'};
 }
 
@@ -360,7 +372,10 @@ function couponEditor(record){
     '<label><span id="amountLabel"></span><input type="number" name="amount" min="1" step="1" required></label></div></fieldset>'+
     '<fieldset class="product-section"><legend>Eligibility</legend><div class="product-fields"><label>Applies to<select name="scope"><option value="product">Product</option><option value="category">Category</option></select></label>'+
     '<label><span id="targetLabel"></span><select name="target" required></select></label></div></fieldset>';
-  const back=editorPage('coupons',record,body,'managerForm');
+  const schedule='<fieldset class="product-section"><legend>Validity (India time)</legend><div class="product-fields">'+
+    '<label>Start time (optional)<input type="datetime-local" name="starts_at"></label>'+
+    '<label>End time (optional)<input type="datetime-local" name="ends_at"></label></div></fieldset>';
+  const back=editorPage('coupons',record,body+schedule,'managerForm');
   const form=$('managerForm'),fields=form.elements;
   function updateAmount(){
     const pct=fields.kind.value==='percent';
@@ -377,6 +392,8 @@ function couponEditor(record){
     fields.target.innerHTML=options([['',product?'Select product':'Select category'],...targets],'');
   }
   if(record){
+    fields.starts_at.value=couponIst(record.starts_at);
+    fields.ends_at.value=couponIst(record.ends_at);
     fields.code.value=record.code;fields.kind.value=record.kind;fields.amount.value=record.amount;
     fields.scope.value=record.product_id!=null?'product':'category';
   }
@@ -387,7 +404,8 @@ function couponEditor(record){
     e.preventDefault();const submit=form.querySelector('[type=submit]');if(submit.disabled)return;
     submit.disabled=true;
     try{
-      await api('coupons',{previous:record,code:fields.code.value,kind:fields.kind.value,amount:Number(fields.amount.value),scope:fields.scope.value,target:fields.scope.value==='product'?Number(fields.target.value):fields.target.value});
+      const utc=value=>value?new Date(value+':00+05:30').toISOString():null;
+      await api('coupons',{previous:record,starts_at:utc(fields.starts_at.value),ends_at:utc(fields.ends_at.value),code:fields.code.value,kind:fields.kind.value,amount:Number(fields.amount.value),scope:fields.scope.value,target:fields.scope.value==='product'?Number(fields.target.value):fields.target.value});
       if(!form.isConnected)return;
       history.replaceState(null,'',back);await refresh();$('notice').textContent=record?'Coupon updated.':'Coupon created.';
     }catch(err){(form.isConnected?$('pageError'):$('notice')).textContent=err.message}

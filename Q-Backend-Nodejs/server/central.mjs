@@ -44,9 +44,22 @@ function workbook(operation,body){
   });
 }
 export function isAdminAsset(path){return assets.has(path)}
+async function removeCoupon(sql,previous){
+  if(!previous || typeof previous.code!=='string')bad(400,'Invalid coupon reference.');
+  const removed=await sql(`DELETE FROM cart_coupons WHERE code=? AND kind=? AND amount=?
+    AND COALESCE(product_id,-1)=? AND COALESCE(category_id,'')=?
+    AND COALESCE(starts_at,'')=? AND COALESCE(ends_at,'')=? RETURNING code`,
+    [previous.code,previous.kind,previous.amount,previous.product_id??-1,previous.category_id??'',previous.starts_at??'',previous.ends_at??'']);
+  if(!removed.length)bad(409,'This coupon changed. Refresh before editing.');
+  return {ok:true};
+}
 async function saveCoupon(db,body){
   const code=typeof body.code==='string'?body.code.trim().toUpperCase():'';
-  const {scope,target,kind,amount}=body;
+  const {scope,target,kind,amount,starts_at=null,ends_at=null}=body;
+  for(const value of [starts_at,ends_at]){
+    if(value!==null && (typeof value!=='string'||!Number.isFinite(Date.parse(value))||new Date(value).toISOString()!==value))bad(400,'Enter a valid schedule.');
+  }
+  if(starts_at && ends_at && ends_at<=starts_at)bad(400,'End time must be after the start time.');
   if(!/^[A-Z0-9_-]{1,80}$/.test(code))bad(400,'Use letters, numbers, hyphens or underscores for the coupon code.');
   if(!['flat','percent'].includes(kind)||!Number.isSafeInteger(amount)||amount<=0||(kind==='percent'&&amount>100))bad(400,'Enter a positive whole discount. Percentage discounts can be at most 100%.');
   return db.transaction(async sql=>{
@@ -56,15 +69,8 @@ async function saveCoupon(db,body){
       const [content]=await sql('SELECT data FROM store_content WHERE id=1');
       if(!JSON.parse(content.data).categories.some(c=>c.id===target))bad(400,'Choose an existing category.');
     }else bad(400,'Choose a coupon scope.');
-    if(body.previous!==undefined){
-      const previous=body.previous;
-      if(!previous || typeof previous.code!=='string')bad(400,'Invalid coupon reference.');
-      // Removing the original and claiming the new code are one transaction.
-      // A duplicate code rolls back both operations.
-      const removed=await sql("DELETE FROM cart_coupons WHERE code=? AND kind=? AND amount=? AND COALESCE(product_id,-1)=? AND COALESCE(category_id,'')=? RETURNING code",[previous.code,previous.kind,previous.amount,previous.product_id??-1,previous.category_id??'']);
-      if(!removed.length)bad(409,'This coupon changed. Reopen it before saving.');
-    }
-    const inserted=await sql('INSERT INTO cart_coupons(code,product_id,category_id,kind,amount) VALUES(?,?,?,?,?) ON CONFLICT(code) DO NOTHING RETURNING code',[code,scope==='product'?target:null,scope==='category'?target:null,kind,amount]);
+    if(body.previous!==undefined)await removeCoupon(sql,body.previous);
+    const inserted=await sql('INSERT INTO cart_coupons(code,product_id,category_id,kind,amount,starts_at,ends_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(code) DO NOTHING RETURNING code',[code,scope==='product'?target:null,scope==='category'?target:null,kind,amount,starts_at,ends_at]);
     if(!inserted.length)bad(409,'This coupon code already exists.');
     return {ok:true};
   });
@@ -116,7 +122,7 @@ export async function centralHandler(db,origin,onCreate){
         if(req.method==='GET' && path==='/admin/data'){
           const {content,products}=await shop.storefront(true);
           const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase ORDER BY p.placed_at DESC,p.id DESC");
-          const coupons=await db.sql('SELECT code,product_id,category_id,kind,amount FROM cart_coupons ORDER BY code');
+          const coupons=await db.sql('SELECT code,product_id,category_id,kind,amount,starts_at,ends_at FROM cart_coupons ORDER BY code');
           const orders=rows.map(r=>({...r,shipping:JSON.parse(r.shipping),items:JSON.parse(r.items)}));
           const firstNames=new Map();
           // Orders are newest first. Keep the name from the customer's first checkout.
@@ -150,6 +156,7 @@ export async function centralHandler(db,origin,onCreate){
         }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id);
         }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');
         }else if(req.method==='POST' && path==='/admin/reviews'){result=await shop.manageReview(body);
+        }else if(req.method==='POST' && path==='/admin/coupons/delete'){result=await db.transaction(sql=>removeCoupon(sql,body.previous));
         }else if(req.method==='POST' && path==='/admin/coupons'){result=await saveCoupon(db,body);
         }else if(req.method==='POST' && path==='/admin/manage'){result=await mutate(db,body);
         }else if(req.method==='POST' && path==='/admin/import-products'){result=await importProducts(db,body.rows);
