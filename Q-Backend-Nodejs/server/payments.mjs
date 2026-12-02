@@ -10,10 +10,11 @@ export function paymentService(db,quote,record,gateway){
     if(!attempt)fail(404,'Payment not found.');
     if(attempt.placed)return {status:'paid',receipt:attempt.placed};
     if(attempt.status==='failed')return {status:'failed'};
-    const state=await gateway.check({...attempt,gateway:JSON.parse(attempt.gateway)},proof);
+    const savedGateway=JSON.parse(attempt.gateway);
+    const state=await gateway.check({...attempt,gateway:savedGateway},proof);
     if(state.status!=='paid'){
       // A Razorpay order can have multiple payment attempts, including a later capture.
-      if(state.status==='failed' && ['upi','payu'].includes(attempt.method))await db.sql("UPDATE payment_attempts SET status='failed' WHERE id=? AND placed IS NULL",[id]);
+      if(state.status==='failed' && (savedGateway.provider==='payu'||['upi','payu'].includes(attempt.method)))await db.sql("UPDATE payment_attempts SET status='failed' WHERE id=? AND placed IS NULL",[id]);
       return state;
     }
     return db.transaction(async sql=>{
@@ -29,7 +30,7 @@ export function paymentService(db,quote,record,gateway){
     });
   }
   return {check,
-    async start(cart,body,token){
+    async start(cart,body,token,meta=null){
       const {method,requestKey}=body;
       if(!Object.hasOwn(providers,method)||!/^\w[\w-]{15,63}$/.test(requestKey||'')||!body.useSavedAddress)fail(400,'Invalid payment request.');
       const [completed]=await db.sql('SELECT id FROM purchases WHERE cart=? AND request_key=?',[cart,requestKey]);
@@ -40,7 +41,8 @@ export function paymentService(db,quote,record,gateway){
       const readExisting=async sql=>{
         const [row]=await sql('SELECT * FROM payment_attempts WHERE cart=? AND request_key=? AND method=?',[cart,requestKey,method]);
         if(!row)return null;
-        if(row.status==='failed'||row.snapshot!==JSON.stringify(snapshot))fail(409,'Checkout changed. Start a new payment attempt.');
+        const {meta: previousTracking,...previousQuote}=JSON.parse(row.snapshot);
+        if(row.status==='failed'||JSON.stringify(previousQuote)!==JSON.stringify(snapshot))fail(409,'Checkout changed. Start a new payment attempt.');
         return {id:row.id,gateway:JSON.parse(row.gateway),receipt:row.placed};
       };
       const existing=await readExisting(db.sql);
@@ -52,7 +54,7 @@ export function paymentService(db,quote,record,gateway){
         const prior=await readExisting(sql);
         if(prior)return prior;
         if((await sql('SELECT id FROM purchases WHERE cart=? AND request_key=?',[cart,requestKey])).length)fail(409,'Order already placed.');
-        await sql("INSERT INTO payment_attempts(id,cart,request_key,method,amount,snapshot,gateway,status,created,next_check) VALUES(?,?,?,?,?,?,?,'pending',?,?)",[id,cart,requestKey,method,amount,JSON.stringify(snapshot),JSON.stringify(form),Date.now(),Date.now()+minute]);
+        await sql("INSERT INTO payment_attempts(id,cart,request_key,method,amount,snapshot,gateway,status,created,next_check) VALUES(?,?,?,?,?,?,?,'pending',?,?)",[id,cart,requestKey,method,amount,JSON.stringify({...snapshot,...(meta && {meta})}),JSON.stringify(form),Date.now(),Date.now()+minute]);
         return {id,gateway:form};
       });
     },

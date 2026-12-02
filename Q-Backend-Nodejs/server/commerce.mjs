@@ -1,4 +1,5 @@
 import {gateways} from './gateways.mjs';
+import {queueMetaEvent} from './meta-events.mjs';
 import {paymentService} from './payments.mjs';
 import {customerAccounts,canonicalEmail,linkPurchase} from './customers.mjs';
 import {attachProductCoupons,cartOffers} from './cart-offers.mjs';
@@ -99,6 +100,7 @@ export function commerce(db,deliver,gateway=gateways) {
     if(!review)for(const [product,qty] of quantities)await sql('UPDATE products SET stock=stock-? WHERE id=?',[qty,product]);
     const details={...shipping,method:'COD',...payment};
     await sql('INSERT INTO purchases(id,cart,request_key,placed_at,total,shipping,items) VALUES(?,?,?,?,?,?,?)',[id,cart,requestKey,new Date().toISOString(),total,JSON.stringify(details),JSON.stringify(lines)]);
+    if(payment && !review)await queueMetaEvent(sql,quote.meta,'Purchase',lines,total,id);
     if(review)await sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[id,duplicate?'Paid - duplicate payment review':'Paid - stock review']);
     if(shipping.email){
       await linkPurchase(sql,id,shipping.email);
@@ -111,6 +113,22 @@ export function commerce(db,deliver,gateway=gateways) {
   return {
     payments:paymentService(db,quote,record,gateway),
     customers,
+    async trackView(product,context){
+      if(!Number.isSafeInteger(product))reject(400,'Invalid product.');
+      const [row]=await db.sql('SELECT id,price FROM products WHERE id=?',[product]);
+      if(row)await queueMetaEvent(db.sql,context,'ViewContent',[{id:row.id,unitPrice:row.price,quantity:1}],row.price);
+      return {};
+    },
+    trackCheckout(cart,code,context){
+      return db.transaction(async sql=>{
+        const rows=await orderRows(sql,cart);
+        const lines=rows.map(r=>({id:r.id,unitPrice:r.price,quantity:r.quantity}));
+        const subtotal=lines.reduce((sum,r)=>sum+r.unitPrice*r.quantity,0);
+        const coupon=code && (await cartOffers(sql,rows)).coupons.find(c=>c.code===code);
+        await queueMetaEvent(sql,context,'InitiateCheckout',lines,subtotal-(coupon?.discount||0));
+        return {};
+      });
+    },
     async session(cookie) {
       const key=(cookie??'').match(/(?:^|;\s*)quesec_cart=([0-9a-f]{64})(?:;|$)/)?.[1];
       if(key && (await db.sql('SELECT id FROM carts WHERE id=?',[digest(key)])).length) return {id:digest(key)};
@@ -193,11 +211,11 @@ export function commerce(db,deliver,gateway=gateways) {
         return cartItems(sql,cart);
       });
     },
-    change(cart,id,delta,color=''){
+    change(cart,id,delta,color='',meta=null){
       if(!Number.isSafeInteger(id)||![1,-1].includes(delta))reject(400,'Invalid cart adjustment.');
       return db.transaction(async sql=>{
         await lock(sql,cart);
-        const [p]=await sql('SELECT stock,data FROM products WHERE id=?',[id]);
+        const [p]=await sql('SELECT stock,data,price FROM products WHERE id=?',[id]);
         if(!p)reject(404,'Product unavailable.');
         if(delta>0 && color !== '' && !JSON.parse(p.data).colors?.some(option=>option.key===color))reject(400,'Unknown colour.');
         const key=color ? id+'~'+color : id;
@@ -207,6 +225,7 @@ export function commerce(db,deliver,gateway=gateways) {
         if(delta>0 && (total+delta>p.stock||quantity>99))reject(409,'Available quantity exceeded.');
         if(quantity)await sql('INSERT INTO cart_lines(cart,product,color,quantity) VALUES(?,?,?,?) ON CONFLICT(cart,product,color) DO UPDATE SET quantity=excluded.quantity',[cart,id,color,quantity]);
         else await sql('DELETE FROM cart_lines WHERE cart=? AND product=? AND color=?',[cart,id,color]);
+        if(delta>0)await queueMetaEvent(sql,meta,'AddToCart',[{id,unitPrice:p.price,quantity:1}],p.price);
         return cartItems(sql,cart);
       });
     },

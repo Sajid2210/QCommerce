@@ -9,6 +9,10 @@ export async function initialize(db) {
   const catalog = JSON.parse(await readFile(new URL('./catalog.json', import.meta.url), 'utf8'));
   await db.transaction(async sql => {
     for (const statement of [
+      'CREATE TABLE IF NOT EXISTS central_ad_presets(category TEXT PRIMARY KEY,data TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS central_ads (id TEXT PRIMARY KEY,name TEXT NOT NULL,state TEXT NOT NULL,created BIGINT NOT NULL,campaign TEXT,ad TEXT,detail TEXT)',
+      'CREATE TABLE IF NOT EXISTS meta_event_queue (id TEXT PRIMARY KEY,payload TEXT NOT NULL,next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
+      'CREATE INDEX IF NOT EXISTS meta_events_due ON meta_event_queue(next_attempt)',
       'CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, data TEXT NOT NULL, price INTEGER NOT NULL CHECK(price >= 0), stock INTEGER NOT NULL CHECK(stock >= 0))',
       'CREATE TABLE IF NOT EXISTS carts (id TEXT PRIMARY KEY)',
       'CREATE TABLE IF NOT EXISTS product_questions (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, phone TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL)',

@@ -3,6 +3,7 @@ import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState 
 import { useRouter } from 'next/router';
 
 import { storeRequest } from '../lib/catalog.mjs';
+import {trackingContext, pixelEvent, itemData} from '../lib/meta-events';
 import Icon from './StoreIcon';
 import MobileNav from './MobileNav';
 import StoreFooter from './StoreFooter';
@@ -77,7 +78,9 @@ export function Storefront({ products, children, content, isProductPage }) {
     buying.current = true;
     try {
       await initializing.current;
-      await storeRequest('cart/items', { id: p.id, delta: 1, color });
+      const tracking = trackingContext();
+      await storeRequest('cart/items', { id: p.id, delta: 1, color, tracking });
+      pixelEvent('AddToCart', itemData([{product:p, qty:1}],p.price), tracking?.id);
       sessionStorage.removeItem('quesec.checkout');
       const address = await storeRequest('address').catch(() => null);
       const complete = ['name','phone','address','city','state','pin','email'].every(key => address?.[key]?.trim());

@@ -1,4 +1,5 @@
 import './environment.mjs';
+import {startMetaEvents} from './meta-events.mjs';
 import {startPaymentChecks} from './payments.mjs';
 import {startOrderEmails} from './order-mail.mjs';
 import 'reflect-metadata';
@@ -12,6 +13,7 @@ const db=await postgres(process.env.DATABASE_URL);
 await initialize(db);
 const shop=commerce(db);
 const stopMail=startOrderEmails(db);
+const stopMeta=startMetaEvents(db);
 const stopPayments=startPaymentChecks(shop.payments);
 class CommerceController {
   async handle(req,res){
@@ -27,7 +29,7 @@ const proto=CommerceController.prototype;
 Req()(proto,'handle',0);
 Res()(proto,'handle',1);
 All('*path')(proto,'handle',Object.getOwnPropertyDescriptor(proto,'handle'));
-class StoreModule { async onApplicationShutdown(){await stopPayments();await stopMail();await db.close()} }
+class StoreModule { async onApplicationShutdown(){await stopPayments();await stopMail();await stopMeta();await db.close()} }
 Module({controllers:[CommerceController]})(StoreModule);
 const app=await NestFactory.create(StoreModule);
 app.enableShutdownHooks();

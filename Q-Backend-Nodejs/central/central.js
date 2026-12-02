@@ -47,6 +47,7 @@ function draw(){
     history.replaceState(null,'','#'+kind);
     $('refresh').hidden=false;
   }
+  if(tab==='Ads'){drawAds();return}
   if(tab==='Logos'){drawLogos();return}
   if(tab==='Images'){drawImages();return}
   if(tab==='Reviews'){drawReviews();return}

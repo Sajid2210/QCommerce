@@ -38,7 +38,7 @@ export default function PaymentOptions({ selected, onChange, busy, advance, bala
       </div>
       <label className="payment-choice">
         {radio('semi')} <span>Semi cash on delivery</span>
-        {selected === 'semi' && <small>Pay 20% ({money(advance)}) now with Razorpay and {money(balance)} on delivery.</small>}
+        {selected === 'semi' && <small>Pay 20% ({money(advance)}) now with PayU and {money(balance)} on delivery.</small>}
       </label>
       <label className="payment-choice standard-cod">{radio('cod')} Cash on delivery</label>
     </fieldset>

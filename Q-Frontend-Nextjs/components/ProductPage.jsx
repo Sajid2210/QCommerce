@@ -1,4 +1,5 @@
 import Breadcrumb from './Breadcrumb';
+import {trackActivity} from '../lib/meta-events';
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { money } from '../lib/catalog.mjs';
@@ -14,6 +15,12 @@ import VariationPicker from './VariationPicker';
 function Product({ p, products, reviews, content }) {
   const { buy } = useStore();
   const buyButton = useRef(null);
+  const viewed = useRef(null);
+  useEffect(() => {
+    if (viewed.current === p.id) return;
+    viewed.current = p.id;
+    trackActivity('ViewContent', {content_ids:[String(p.id)], content_type:'product', currency:'INR', value:p.price}, {product:p.id});
+  }, [p.id, p.price]);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {

@@ -1,3 +1,4 @@
+import {adTargets,createPausedAd,uploadAdMedia,saveAudience,accountAudiences} from './meta-ads.mjs';
 import {setLogo} from './content.mjs';
 import {listImages,deleteImage,bundledImageType} from './media-manager.mjs';
 import {importDriveImage} from './drive-images.mjs';
@@ -27,7 +28,7 @@ async function account(db,show){
     if(rows.length)return {username,password};
   }).then(credentials=>{if(credentials)show(credentials)});
 }
-const assets=new Map([['/images.js',['images.js','text/javascript']],['/reviews.js',['reviews.js','text/javascript']],['/bulk.js',['bulk.js','text/javascript']],['/paint.js',['paint.js','text/javascript']],['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
+const assets=new Map([['/ads.js',['ads.js','text/javascript']],['/images.js',['images.js','text/javascript']],['/reviews.js',['reviews.js','text/javascript']],['/bulk.js',['bulk.js','text/javascript']],['/paint.js',['paint.js','text/javascript']],['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
 function workbook(operation,body){
   const script=fileURLToPath(new URL('./product-workbook.py',import.meta.url));
   return new Promise((resolve,reject)=>{
@@ -83,7 +84,7 @@ export async function centralHandler(db,origin,onCreate){
   return async(req,res)=>{
     try{
       res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
-      res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
+      res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
       if(req.headers.host!==host)bad(403,'Unknown admin host.');
       const path=new URL(req.url,origin).pathname;
       if(req.method==='GET' && assets.has(path)){
@@ -95,9 +96,9 @@ export async function centralHandler(db,origin,onCreate){
       }
       if(req.method==='GET' && /^\/api\/media\/[a-f0-9]{64}$/.test(path)){await serveMedia(db,path.slice(11),res);return}
       let body={};
-      if(req.method==='POST'){
+      if(req.method==='POST' && path!=='/admin/ad-media'){
         if(req.headers.origin!==origin || req.headers['content-type']?.split(';')[0]!=='application/json')bad(403,'Invalid request origin.');
-        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(path==='/admin/reviews'?32000:path==='/admin/workbook-read'?11000000:path==='/admin/upload'?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(['/admin/ads','/admin/reviews'].includes(path)?32000:path==='/admin/workbook-read'?11000000:path==='/admin/upload'?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
         try{body=JSON.parse(raw)}catch{bad(400,'Invalid JSON.')}
         if(!body || typeof body!=='object')bad(400,'Invalid request.');
       }
@@ -119,7 +120,18 @@ export async function centralHandler(db,origin,onCreate){
       }else{
         const session=sessions.get(token);
         if(!session||!(await db.sql('SELECT id FROM central_account WHERE id=? AND salt=?',[session.id,session.salt])).length)bad(401,'Sign in to Q-central.');
-        if(req.method==='GET' && path==='/admin/data'){
+        if (req.method==='GET' && path==='/admin/ads') {
+          result={presets:Object.fromEntries((await db.sql('SELECT category,data FROM central_ad_presets')).map(r=>[r.category,JSON.parse(r.data)])),targets:await adTargets(shop),history:await db.sql('SELECT * FROM central_ads ORDER BY created DESC LIMIT 50')};
+        } else if (req.method==='GET' && path==='/admin/ad-audiences') {
+          result=await accountAudiences();
+        } else if (req.method==='POST' && path==='/admin/ad-media') {
+          if(req.headers.origin!==origin)bad(403,'Invalid request origin.');
+          result=await uploadAdMedia(req);
+        } else if (req.method==='POST' && path==='/admin/ad-preset') {
+          result=await saveAudience(db,shop,body);
+        } else if (req.method==='POST' && path==='/admin/ads') {
+          result=await createPausedAd(db,shop,body);
+        } else if(req.method==='GET' && path==='/admin/data'){
           const {content,products}=await shop.storefront(true);
           const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase ORDER BY p.placed_at DESC,p.id DESC");
           const coupons=await db.sql('SELECT code,product_id,category_id,kind,amount,starts_at,ends_at FROM cart_coupons ORDER BY code');

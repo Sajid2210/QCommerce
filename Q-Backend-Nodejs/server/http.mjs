@@ -1,4 +1,5 @@
 import {lookupPin} from './pincode.mjs';
+import {metaContext} from './meta-events.mjs';
 import {productReviews} from './products.mjs';
 import {RequestError} from './commerce.mjs';
 
@@ -30,7 +31,17 @@ export async function api(shop,req,res,method,path,body,secure=false){
   const receipt=method==='GET' && path.match(/^\/receipt\/([a-f0-9-]{36})$/);
   const reading=!!receipt || method==='GET' && ['/cart','/cart/offers','/address','/orders','/customer'].includes(path);
   const writing=method==='POST' && ['/address','/cart/items','/cart/import','/orders','/reviews','/questions','/payments/start','/payments/check','/customer/lookup','/customer/send','/customer/verify','/customer/change/send','/customer/change/verify','/customer/logout'].includes(path);
-  if(!reading&&!writing)throw new RequestError(404,'Unknown endpoint.');
+  const tracking = method==='POST' && path==='/meta/activity';
+  if(!reading&&!writing&&!tracking)throw new RequestError(404,'Unknown endpoint.');
+  if(tracking){
+    if(!req.headers['content-type']?.startsWith('application/json') || req.headers['sec-fetch-site']==='cross-site')throw new RequestError(403,'Expected same-site JSON.');
+    const context=metaContext(req,body?.tracking);
+    if(!context)return {};
+    if(body.name==='ViewContent')return shop.trackView(body.product,context);
+    if(body.name!=='InitiateCheckout')throw new RequestError(400,'Unknown activity.');
+    const session=await shop.session(req.headers.cookie);
+    return shop.trackCheckout(session.id,body.coupon,context);
+  }
   if(writing && (!req.headers['content-type']?.startsWith('application/json')||req.headers['sec-fetch-site']==='cross-site'))throw new RequestError(403,'Send a same-site JSON request.');
   if(path==='/reviews')return shop.addReview(body);
   if(path==='/questions')return shop.addQuestion(body);
@@ -42,7 +53,7 @@ export async function api(shop,req,res,method,path,body,secure=false){
     const previous=res.getHeader('Set-Cookie')||[];
     res.setHeader('Set-Cookie',[].concat(previous,'quesec_customer='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(value?'2592000':'0')+(secure?'; Secure':'')));
   }
-  if(path==='/payments/start')return shop.payments.start(session.id,body||{},token);
+  if(path==='/payments/start')return shop.payments.start(session.id,body||{},token,metaContext(req,body?.tracking));
   if(path==='/payments/check')return shop.payments.check(body?.id||'',session.id,body?.proof);
   if(receipt)return shop.receipt(session.id,receipt[1]);
   if(path==='/customer')return {email:(await shop.customers.current(session.id,token))?.email||null};
@@ -57,7 +68,7 @@ export async function api(shop,req,res,method,path,body,secure=false){
   if(path==='/cart/offers')return shop.offers(session.id);
   if(path==='/cart')return shop.cart(session.id);
   if(path==='/cart/import')return shop.importCart(session.id,body?.items);
-  if(path==='/cart/items')return shop.change(session.id,body?.id,body?.delta,body?.color);
+  if(path==='/cart/items')return shop.change(session.id,body?.id,body?.delta,body?.color,metaContext(req,body?.tracking));
   if(reading)return shop.customers.orders(session.id,token);
   if(!body?.useSavedAddress)throw new RequestError(400,'Save a delivery address before placing an order.');
   return shop.checkout(session.id,body,token);

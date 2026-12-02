@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { storeProps } from '../lib/store-props';
 import { storeRequest } from '../lib/catalog.mjs';
+import {trackingContext, pixelEvent, itemData} from '../lib/meta-events';
 import { useStore } from '../components/Storefront';
 import {
   PurchaseLayout,
@@ -23,7 +24,9 @@ export default function Cart() {
     setBusy(true);
     setError('');
     try {
-      const cart = await storeRequest('cart/items', { id: product.id, color, delta });
+      const tracking = delta > 0 ? trackingContext() : null;
+      const cart = await storeRequest('cart/items', { id: product.id, color, delta, tracking });
+      if (tracking) pixelEvent('AddToCart', itemData([{product, qty:1}],product.price), tracking.id);
       sessionStorage.removeItem('quesec.checkout');
       setCart(cart);
     } catch (e) {

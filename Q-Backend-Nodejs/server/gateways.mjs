@@ -23,7 +23,7 @@ async function razor(path,body){
 export const gateways={
   async open(intent){
     const {id,method,amount,shipping}=intent;
-    if(isPayu(method)){
+    if(isPayu(method) || method==='semi'){
       const {key,salt,origin,live}=payuConfig();
       const url=origin+'/api/payments/payu-return/'+id;
       const fields={key,txnid:id,amount:(amount/100).toFixed(2),productinfo:'Quesec Rides order',firstname:shipping.name.split(/\s+/)[0],
@@ -45,7 +45,7 @@ export const gateways={
       const expected=createHmac('sha256',process.env.RAZORPAY_Secret).update(order+'|'+proof.razorpay_payment_id).digest();
       if(!timingSafeEqual(expected,Buffer.from(signature,'hex')))throw new RequestError(400,'Payment signature did not match.');
     }
-    if(isPayu(intent.method)){
+    if(intent.gateway?.provider==='payu' || isPayu(intent.method)){
       const {key,salt,live}=payuConfig();
       const command='verify_payment',var1=intent.id;
       const response=await fetch((live?'https://info.payu.in':'https://test.payu.in')+(live?'/merchant/postservice.php?form=2':'/merchant/postservice?form=2'),

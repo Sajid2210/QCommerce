@@ -5,6 +5,7 @@ import { PurchaseLayout, PurchaseStatus, OrderSummary, usePurchase } from '../co
 import PaymentOptions from '../components/PaymentOptions';
 import DeliveryForm from '../components/DeliveryForm';
 import {openGateway} from '../lib/payment-gateway';
+import {itemData, trackingContext, trackActivity} from '../lib/meta-events';
 import CartCoupons from '../components/CartCoupons';
 export function getServerSideProps(context) {
   const { receipt } = context.query;
@@ -38,6 +39,14 @@ export default function Checkout() {
   const [checking,setChecking]=useState(false);
   const [refreshCheck,setRefreshCheck]=useState(0);
   const total=purchase.subtotal-(purchase.coupon?.discount||0);
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !purchase.ready || purchase.error || !purchase.items.length ||
+        new URLSearchParams(location.search).has('payment') || sessionStorage.getItem('quesec.pendingPayment')) return;
+    checkoutTracked.current = true;
+    trackActivity('InitiateCheckout', {...itemData(purchase.items,total),
+      num_items:purchase.items.reduce((sum,item)=>sum+item.qty,0)}, {coupon:purchase.coupon?.code});
+  }, [purchase, total]);
   const advance=Math.round(total*20)/100;
   const onlinePayment = payment !== 'cod' && total > 0;
   const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay'}[payment];
@@ -117,7 +126,7 @@ export default function Checkout() {
         expectedTotal: purchase.subtotal - (purchase.coupon?.discount || 0),
       };
       if(onlinePayment){
-        const started=await storeRequest('payments/start',{...payload,method:payment});
+        const started=await storeRequest('payments/start',{...payload,method:payment,tracking:trackingContext()});
         if(started.receipt){showReceipt(started.receipt);redirecting=true;return}
         sessionStorage.setItem('quesec.pendingPayment',started.id);
         const outcome=await openGateway(started.gateway);

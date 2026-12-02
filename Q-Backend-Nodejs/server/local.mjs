@@ -1,4 +1,5 @@
 import './environment.mjs';
+import {startMetaEvents} from './meta-events.mjs';
 import {startPaymentChecks} from './payments.mjs';
 import {startOrderEmails} from './order-mail.mjs';
 import {localDatabasePath} from './paths.mjs';
@@ -18,6 +19,7 @@ export async function localServer(filename) {
     console.log('Save your Q-central login.\nAdmin ID: '+username+'\nPassword: '+password));
   const shop=commerce(db);
   const stopMail=startOrderEmails(db);
+  const stopMeta=startMetaEvents(db);
   const stopPayments=startPaymentChecks(shop.payments);
   const server=http.createServer(async(req,res)=>{
     try {
@@ -40,7 +42,7 @@ export async function localServer(filename) {
       throw new RequestError(404,'Unknown endpoint.');
     }catch(e){failure(res,e)}
   });
-  server.on('close',async()=>{await stopPayments();await stopMail();await db.close()});
+  server.on('close',async()=>{await stopPayments();await stopMail();await stopMeta();await db.close()});
   return server;
 }
 if(resolve(process.argv[1])===fileURLToPath(import.meta.url)){
