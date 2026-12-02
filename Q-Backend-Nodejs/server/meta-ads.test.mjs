@@ -4,6 +4,24 @@ import {initialize, sqlite} from './database.mjs';
 import {commerce} from './commerce.mjs';
 import {adTargets, createPausedAd} from './meta-ads.mjs';
 import {randomUUID} from 'node:crypto';
+import sharp from 'sharp';
+
+function testJpeg() {
+  return sharp({create:{width:8,height:8,channels:3,background:'#ffffff'}}).jpeg().toBuffer();
+}
+
+async function seedAdImages(db) {
+  const imageId = 'a'.repeat(64);
+  const image = '/api/media/' + imageId;
+  await db.sql('INSERT INTO store_media(id,mime,data) VALUES(?,?,?)',[imageId,'image/jpeg',(await testJpeg()).toString('base64')]);
+  const [product] = await db.sql('SELECT id,data FROM products WHERE stock>0 ORDER BY id LIMIT 1');
+  await db.sql('UPDATE products SET data=? WHERE id=?',[JSON.stringify({...JSON.parse(product.data),images:[image]}),product.id]);
+  const [row] = await db.sql('SELECT data FROM store_content WHERE id=1');
+  const content = JSON.parse(row.data);
+  content.categories[0].image = image;
+  await db.sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(content)]);
+  return image;
+}
 
 test('product and category sales ads use the selected destination and stay paused across retries', async () => {
   Object.assign(process.env, {META_AD_ACCOUNT_ID:'100', META_ADS_ACCESS_TOKEN:'test-token', META_PIXEL_ID:'200', META_PAGE_ID:'300'});
@@ -11,16 +29,10 @@ test('product and category sales ads use the selected destination and stay pause
   try {
     await initialize(db);
     const shop = commerce(db);
-    const {content} = await shop.storefront();
-    const imageId = 'a'.repeat(64);
-    const {readFile} = await import('node:fs/promises');
-    const bytes = await readFile(new URL('../../Q-Frontend-Nextjs/public/media/product-0.jpg', import.meta.url));
-    await db.sql('INSERT INTO store_media(id,mime,data) VALUES(?,?,?)',[imageId,'image/jpeg',bytes.toString('base64')]);
-    content.categories[0].image = '/api/media/' + imageId;
-    await db.sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(content)]);
+    const image = await seedAdImages(db);
     const targets = await adTargets(shop);
     for (const prefix of ['product:', 'category:']) {
-      const target = targets.find(row => row.key.startsWith(prefix) && row.image);
+      const target = targets.find(row => row.key.startsWith(prefix) && row.image.endsWith(image));
       const form = {target:target.key, name:'Test',message:'Shop bikes',budget:300,key:randomUUID()};
       const calls = [];
       const request = async (url,options) => {
@@ -65,7 +77,8 @@ test('three-stage funnel enforces audience exclusions, age floor and per-stage b
   try {
     await initialize(db);
     const shop = commerce(db);
-    const target = (await adTargets(shop)).find(t=>t.key.startsWith('product:'));
+    const image = await seedAdImages(db);
+    const target = (await adTargets(shop)).find(t=>t.key.startsWith('product:') && t.image.endsWith(image));
     const stages = ['discover','view','cart'].map(stage=>({stage,budget:100,message:'Visit the store',media:[
       {type:'image',id:'a'.repeat(32)},{type:'video',id:'1234'}]}));
     const input = {key:randomUUID(),target:target.key,name:'Sales funnel',stages};
@@ -107,8 +120,7 @@ test('three-stage funnel enforces audience exclusions, age floor and per-stage b
 test('media uploader forwards a JPEG or MP4 to the matching Meta endpoint', async()=>{
   const {uploadAdMedia} = await import('./meta-ads.mjs');
   const {Readable} = await import('node:stream');
-  const {readFile} = await import('node:fs/promises');
-  const jpeg=await readFile(new URL('../../Q-Frontend-Nextjs/public/media/product-0.jpg',import.meta.url));
+  const jpeg=await testJpeg();
   for(const [mime,bytes,edge] of [['image/jpeg',jpeg,'adimages'],['video/mp4',Buffer.from('0000ftypisom'),'advideos']]){
     const incoming=Object.assign(Readable.from([bytes]),{headers:{'content-type':mime}});
     const result=await uploadAdMedia(incoming,async(url,options)=>{
