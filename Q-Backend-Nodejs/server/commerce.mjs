@@ -109,6 +109,7 @@ export function commerce(db,deliver,gateway=gateways) {
     }
     if(payment && !review)await queueMetaEvent(sql,quote.meta,'Purchase',lines,total,id);
     if(review)await sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[id,duplicate?'Paid - duplicate payment review':'Paid - stock review']);
+    await sql('INSERT INTO owner_email_queue(purchase,next_attempt) VALUES(?,?)',[id,Date.now()]);
     if(shipping.email){
       await linkPurchase(sql,id,shipping.email);
       await sql('INSERT INTO order_email_queue(purchase,next_attempt) VALUES(?,?)',[id,Date.now()]);

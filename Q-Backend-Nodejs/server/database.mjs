@@ -25,6 +25,7 @@ export async function initialize(db) {
       'CREATE TABLE IF NOT EXISTS payment_attempts (id TEXT PRIMARY KEY,cart TEXT NOT NULL REFERENCES carts(id),request_key TEXT NOT NULL,method TEXT NOT NULL,amount INTEGER NOT NULL,snapshot TEXT NOT NULL,gateway TEXT NOT NULL,status TEXT NOT NULL,placed TEXT,created BIGINT NOT NULL,next_check BIGINT NOT NULL,UNIQUE(cart,request_key,method))',
       'CREATE INDEX IF NOT EXISTS pending_payment_checks ON payment_attempts(status,next_check)',
       'CREATE TABLE IF NOT EXISTS order_email_queue (purchase TEXT PRIMARY KEY REFERENCES purchases(id),next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS owner_email_queue (purchase TEXT PRIMARY KEY REFERENCES purchases(id),next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
       'CREATE TABLE IF NOT EXISTS fulfillment (purchase TEXT PRIMARY KEY REFERENCES purchases(id), status TEXT NOT NULL)'
     ]) await sql(statement);
     await sql('CREATE TABLE IF NOT EXISTS ad_order_sources(purchase TEXT PRIMARY KEY REFERENCES purchases(id),campaign TEXT NOT NULL,adset TEXT NOT NULL,ad TEXT NOT NULL)');

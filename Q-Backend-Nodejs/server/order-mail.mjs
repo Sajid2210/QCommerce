@@ -15,21 +15,44 @@ function confirmation(order){
   };
 }
 
-export async function dispatchOrderEmails(db,send=sendStoreEmail,now=Date.now){
-  const due=await db.sql('SELECT purchase FROM order_email_queue WHERE next_attempt<=? AND attempts<8 ORDER BY next_attempt LIMIT 10',[now()]);
+function ownerNotification(order){
+  const shipping=JSON.parse(order.shipping);
+  const address=[shipping.address,shipping.city,shipping.state,shipping.pin].filter(Boolean).join(', ');
+  const items=JSON.parse(order.items).map(item=>item.quantity+' × '+item.name+' — '+money.format(item.unitPrice*item.quantity));
+  return {
+    to:'puthawalasajid5@gmail.com',
+    subject:'Congratulations! You got a new order — '+order.id,
+    text:['Congratulations! You got a new Quesec Rides order.',
+      'Order number: '+order.id,'Customer: '+shipping.name,shipping.phone,shipping.email,
+      'Delivery address: '+address,...items,
+      shipping.discount && 'Coupon '+shipping.coupon+': -'+money.format(shipping.discount),
+      'Order total: '+money.format(order.total),'Payment method: '+shipping.method,
+      'Paid online: '+money.format((shipping.paidPaise??0)/100),
+      'Due on delivery: '+money.format(shipping.duePaise!=null?shipping.duePaise/100:order.total)
+    ].filter(Boolean).join('\n')
+  };
+}
+
+async function dispatchQueue(db,send,now,queue,format,keyPrefix,label){
+  const due=await db.sql(`SELECT purchase FROM ${queue} WHERE next_attempt<=? AND attempts<8 ORDER BY next_attempt LIMIT 10`,[now()]);
   for(const {purchase} of due){
-    const [claim]=await db.sql('UPDATE order_email_queue SET attempts=attempts+1,next_attempt=? WHERE purchase=? AND next_attempt<=? AND attempts<8 RETURNING attempts',[now()+60000,purchase,now()]);
+    const [claim]=await db.sql(`UPDATE ${queue} SET attempts=attempts+1,next_attempt=? WHERE purchase=? AND next_attempt<=? AND attempts<8 RETURNING attempts`,[now()+60000,purchase,now()]);
     if(!claim)continue;
     const [order]=await db.sql('SELECT id,shipping,items,total FROM purchases WHERE id=?',[purchase]);
     try{
-      await send(confirmation(order),'order-confirmation/'+purchase);
+      await send(format(order),keyPrefix+'/'+purchase);
     }catch(error){
-      await db.sql('UPDATE order_email_queue SET next_attempt=? WHERE purchase=? AND attempts=?',[now()+60000*2**(claim.attempts-1),purchase,claim.attempts]);
-      console.error('Order confirmation attempt failed',purchase,claim.attempts,error.message);
+      await db.sql(`UPDATE ${queue} SET next_attempt=? WHERE purchase=? AND attempts=?`,[now()+60000*2**(claim.attempts-1),purchase,claim.attempts]);
+      console.error(label+' attempt failed',purchase,claim.attempts,error.message);
       continue;
     }
-    await db.sql('DELETE FROM order_email_queue WHERE purchase=?',[purchase]);
+    await db.sql(`DELETE FROM ${queue} WHERE purchase=?`,[purchase]);
   }
+}
+
+export async function dispatchOrderEmails(db,send=sendStoreEmail,now=Date.now){
+  await dispatchQueue(db,send,now,'order_email_queue',confirmation,'order-confirmation','Order confirmation');
+  await dispatchQueue(db,send,now,'owner_email_queue',ownerNotification,'owner-notification','Owner notification');
 }
 
 export function startOrderEmails(db){
