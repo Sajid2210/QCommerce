@@ -17,8 +17,7 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
     [status, setStatus] = useState('');
   const dialog = useRef(null),
     drag = useRef(null),
-    track = useRef(null),
-    field = useRef(null);
+    track = useRef(null);
   useEffect(() => {
     setInput(coupon?.code || '');
     setStatus('');
@@ -52,7 +51,6 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
     setInput(offer.code);
     setStatus('');
     if (dialog.current.open) dialog.current.close();
-    field.current.focus({ preventScroll: true });
   }
   const eligible = coupons.filter((c) => c.discount > 0).sort((a, b) => b.discount - a.discount);
   const cards = eligible.map((c) => (
@@ -137,7 +135,6 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
         <label htmlFor="cartCode">Coupon code</label>
         <div>
           <input
-            ref={field}
             id="cartCode"
             placeholder="Enter coupon code"
             maxLength={80}
