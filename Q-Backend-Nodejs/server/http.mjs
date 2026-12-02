@@ -34,7 +34,7 @@ export async function api(shop,req,res,method,path,body,secure=false){
   }
   const receipt=method==='GET' && path.match(/^\/receipt\/([a-f0-9-]{36})$/);
   const reading=!!receipt || method==='GET' && ['/cart','/cart/offers','/address','/orders','/customer'].includes(path);
-  const writing=method==='POST' && ['/address','/cart/items','/cart/import','/orders','/reviews','/questions','/payments/start','/payments/check','/customer/lookup','/customer/send','/customer/verify','/customer/change/send','/customer/change/verify','/customer/logout'].includes(path);
+  const writing=method==='POST' && ['/checkout/lead','/address','/cart/items','/cart/import','/orders','/reviews','/questions','/payments/start','/payments/check','/customer/lookup','/customer/send','/customer/verify','/customer/change/send','/customer/change/verify','/customer/logout'].includes(path);
   const tracking = method==='POST' && path==='/meta/activity';
   if(!reading&&!writing&&!tracking)throw new RequestError(404,'Unknown endpoint.');
   if(tracking){
@@ -68,6 +68,7 @@ export async function api(shop,req,res,method,path,body,secure=false){
     authCookie(result.token);return {email:result.email};
   }
   if(path==='/customer/logout'){await shop.customers.logout(session.id,token);authCookie('');return {}}
+  if(path==='/checkout/lead')return shop.captureLead(session.id,body);
   if(path==='/address')return reading ? shop.address(session.id) : shop.saveAddress(session.id,body,token);
   if(path==='/cart/offers')return shop.offers(session.id);
   if(path==='/cart')return shop.cart(session.id);

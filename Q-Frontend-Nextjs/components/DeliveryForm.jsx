@@ -9,6 +9,27 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [email,setEmail]=useState(account || address?.email || '');
+  const leadTimer=useRef(null),lastLead=useRef(''),leadRequest=useRef(Promise.resolve());
+  function captureLead(form){
+    clearTimeout(leadTimer.current);
+    const name=form.elements.namedItem('name').value.trim();
+    const phone=form.elements.namedItem('phone').value.trim();
+    if(!name || !/^(?:\+91 ?)?\d{10}$/.test(phone))return;
+    const key=JSON.stringify([name,phone]);
+    leadRequest.current=leadRequest.current.then(async()=>{
+      if(lastLead.current===key)return;
+      await storeRequest('checkout/lead',{name,phone});
+      lastLead.current=key;
+    }).catch(()=>{ /* The next field edit or address submission can retry. */ });
+  }
+  function scheduleLead(e){
+    const form=e.currentTarget;
+    if(!['name','phone'].includes(e.target.name))return;
+    clearTimeout(leadTimer.current);
+    if(e.type==='blur' || e.target.name==='phone' && form.elements.namedItem('name').value.trim())captureLead(form);
+    else leadTimer.current=setTimeout(()=>captureLead(form),700);
+  }
+  useEffect(()=>()=>clearTimeout(leadTimer.current),[]);
   const [pin,setPin]=useState(address?.pin||'');
   const [locality,setLocality]=useState({city:address?.city||'',state:address?.state||''});
   const [pinMessage,setPinMessage]=useState('');
@@ -52,6 +73,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
     e.preventDefault();
     if (lock.current) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
+    captureLead(e.currentTarget);
     lock.current = true;
     setBusy(true);
     setError('');
@@ -79,8 +101,14 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
         leave();
       }}
     >
-      <form id="deliveryForm" className="purchase-card form" onSubmit={submit}>
+      <form id="deliveryForm" className="purchase-card form" onSubmit={submit} onChange={scheduleLead} onBlur={scheduleLead}>
         <h2 id="deliveryHeading">Delivery address</h2>
+        <small>We save your name, phone and cart for checkout assistance as you enter them.</small>
+          <label>
+            Full name
+            <input name="name" maxLength={100} autoComplete="name" defaultValue={address?.name} required />
+          </label>
+        <div className="delivery-contact">
         <label>
           Phone number
           <input
@@ -94,11 +122,6 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
             required
           />
         </label>
-        <div className="delivery-contact">
-          <label>
-            Full name
-            <input name="name" maxLength={100} autoComplete="name" defaultValue={address?.name} required />
-          </label>
           <div><label>
             Email address
             <input type="email" name="email" maxLength={254} autoComplete="email" value={account || email} readOnly={!!account} onChange={e=>{setMatched('');setEmail(e.target.value)}} required />

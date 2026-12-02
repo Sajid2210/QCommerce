@@ -53,6 +53,19 @@ async function dispatchQueue(db,send,now,queue,format,keyPrefix,label){
 export async function dispatchOrderEmails(db,send=sendStoreEmail,now=Date.now){
   await dispatchQueue(db,send,now,'order_email_queue',confirmation,'order-confirmation','Order confirmation');
   await dispatchQueue(db,send,now,'owner_email_queue',ownerNotification,'owner-notification','Owner notification');
+  const leads=await db.sql('SELECT id FROM lead_mail WHERE next_attempt<=? AND attempts<8 ORDER BY next_attempt LIMIT 10',[now()]);
+  for(const {id} of leads){
+    const [job]=await db.sql('UPDATE lead_mail SET attempts=attempts+1,next_attempt=? WHERE id=? AND next_attempt<=? AND attempts<8 RETURNING attempts,body',[now()+60000,id,now()]);
+    if(!job)continue;
+    try{
+      await send({to:'puthawalasajid5@gmail.com',subject:'You got a new lead',text:job.body},'checkout-lead/'+id);
+    }catch(error){
+      await db.sql('UPDATE lead_mail SET next_attempt=? WHERE id=? AND attempts=?',[now()+60000*2**(job.attempts-1),id,job.attempts]);
+      console.error('Lead notification attempt failed',id,job.attempts,error.message);
+      continue;
+    }
+    await db.sql('DELETE FROM lead_mail WHERE id=?',[id]);
+  }
 }
 
 export function startOrderEmails(db){

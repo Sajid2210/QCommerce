@@ -4,6 +4,31 @@ import {initialize,sqlite} from './database.mjs';
 import {commerce} from './commerce.mjs';
 import {dispatchOrderEmails} from './order-mail.mjs';
 
+test('checkout captures a single lead before saving an address and removes it on conversion',async()=>{
+  const db=await sqlite(':memory:');
+  try{
+    await initialize(db);
+    const shop=commerce(db),{id:cart}=await shop.session();
+    const contact={name:'Test Buyer',phone:'+91 9876543210'};
+    await shop.captureLead(cart,contact);
+    assert.equal((await db.sql('SELECT id FROM checkout_leads')).length,0);
+    const [product]=await shop.products();
+    await shop.change(cart,product.id,1);
+    await Promise.all([shop.captureLead(cart,contact),shop.captureLead(cart,contact)]);
+    const [lead]=await db.sql('SELECT * FROM checkout_leads');
+    assert.equal(lead.phone,'9876543210');
+    assert.ok(JSON.parse(lead.items)[0].name.startsWith(product.name));
+    const sent=[];
+    await dispatchOrderEmails(db,async m=>sent.push(m));
+    assert.equal(sent.length,1);
+    assert.equal(sent[0].to,'puthawalasajid5@gmail.com');
+    assert.ok(sent[0].text.includes(contact.name));
+    await shop.checkout(cart,{name:contact.name,address:'Test street',pin:'395004',requestKey:'checkout-lead-test'});
+    await shop.captureLead(cart,contact);
+    assert.equal((await db.sql('SELECT id FROM checkout_leads')).length,0);
+  }finally{await db.close();}
+});
+
 test('committed orders issue one confirmation, with retry and the saved checkout details',async()=>{
   const db=await sqlite(':memory:');
   try{

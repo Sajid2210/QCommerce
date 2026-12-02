@@ -15,6 +15,8 @@ export async function initialize(db) {
       'CREATE INDEX IF NOT EXISTS meta_events_due ON meta_event_queue(next_attempt)',
       'CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, data TEXT NOT NULL, price INTEGER NOT NULL CHECK(price >= 0), stock INTEGER NOT NULL CHECK(stock >= 0))',
       'CREATE TABLE IF NOT EXISTS carts (id TEXT PRIMARY KEY)',
+      'CREATE TABLE IF NOT EXISTS checkout_leads (id TEXT PRIMARY KEY,cart TEXT UNIQUE NOT NULL REFERENCES carts(id),name TEXT NOT NULL,phone TEXT NOT NULL,items TEXT NOT NULL,created BIGINT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS lead_mail (id TEXT PRIMARY KEY,body TEXT NOT NULL,next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
       'CREATE TABLE IF NOT EXISTS product_questions (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, phone TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL)',
       'CREATE TABLE IF NOT EXISTS product_reviews (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, half_stars INTEGER NOT NULL CHECK(half_stars BETWEEN 1 AND 10), created_at TEXT NOT NULL)',
       'CREATE INDEX IF NOT EXISTS product_reviews_recent ON product_reviews(product, created_at DESC)',

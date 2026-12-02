@@ -47,6 +47,16 @@ function draw(){
     history.replaceState(null,'','#'+kind);
     $('refresh').hidden=false;
   }
+  if(tab==='Leads'){
+    $('content').innerHTML=box('Checkout leads','',table(['Name','Phone','Cart at checkout','Created',''],data.leads.map(l=>
+      '<tr><td>'+safe(l.name)+'</td><td>'+safe(l.phone)+'</td><td>'+l.items.map(i=>safe(i.qty)+' x '+safe(i.name)+' - '+money(i.price*i.qty)).join('<br>')+'</td><td>'+date(Number(l.created))+'</td><td><button data-delete-lead="'+safe(l.id)+'">Delete</button></td></tr>'),'No open checkout leads.'));
+    $('content').querySelectorAll('[data-delete-lead]').forEach(button=>button.onclick=async()=>{
+      if(!confirm('Delete this checkout lead?'))return;
+      button.disabled=true;
+      try{await api('delete-lead',{id:button.dataset.deleteLead});await refresh();}catch(error){$('notice').textContent=error.message;button.disabled=false;}
+    });
+    return;
+  }
   if(tab==='Ads'){drawAds();return}
   if(tab==='Logos'){drawLogos();return}
   if(tab==='Images'){drawImages();return}
@@ -85,7 +95,7 @@ $('refresh').onclick=()=>refresh().catch(e=>$('notice').textContent=e.message);
 $('close').onclick=()=>$('dialog').close();
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.tab){if(location.hash)history.replaceState(null,'',location.pathname+location.search);managerTab='';tab=d.tab;query='';draw()}if(d.edit!==undefined)location.hash='products/'+d.edit;if(d.order)order(data.orders.find(o=>o.id===d.order))});
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;$('list').innerHTML=listing()}});
-setInterval(()=>{if(token&&['Orders','Overview'].includes(tab)&&!document.hidden&&!$('dialog').open&&document.activeElement?.id!=='search')refresh().catch(e=>$('notice').textContent=e.message)},30000);
+setInterval(()=>{if(token&&['Orders','Overview','Leads'].includes(tab)&&!document.hidden&&!$('dialog').open&&document.activeElement?.id!=='search')refresh().catch(e=>$('notice').textContent=e.message)},30000);
 if(token)refresh().catch(e=>$('loginError').textContent=e.message);
 const passwordField = $('adminPassword');
 const togglePassword = $('togglePassword');

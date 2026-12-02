@@ -91,6 +91,8 @@ export function commerce(db,deliver,gateway=gateways) {
     return {lines,total,...(attributed && {attribution:{campaign:click.campaign,adset:click.adset,ad:click.ad}}),shipping:{...shipping,...(coupon && {coupon:coupon.code,discount:coupon.discount})},cart:await cartItems(sql,cart)};
   }
   async function record(sql,cart,requestKey,quote,payment,duplicate=false){
+    await sql('UPDATE carts SET id=id WHERE id=?',[cart]);
+    await sql('DELETE FROM checkout_leads WHERE cart=?',[cart]);
     const {shipping,lines,total}=quote,id=randomUUID();
     const quantities=new Map();
     for(const line of lines)quantities.set(line.id,(quantities.get(line.id)||0)+line.quantity);
@@ -134,6 +136,28 @@ export function commerce(db,deliver,gateway=gateways) {
         const subtotal=lines.reduce((sum,r)=>sum+r.unitPrice*r.quantity,0);
         const coupon=code && (await cartOffers(sql,rows)).coupons.find(c=>c.code===code);
         await queueMetaEvent(sql,context,'InitiateCheckout',lines,subtotal-(coupon?.discount||0));
+        return {};
+      });
+    },
+    async captureLead(cart,body){
+      const name=typeof body?.name==='string'?body.name.trim():'';
+      const phone=typeof body?.phone==='string'?body.phone.trim().replace(/^\+91[ -]?/,''):'';
+      if(!name || name.length>100 || !/^\d{10}$/.test(phone))reject(400,'Check the name and phone number.');
+      return db.transaction(async sql=>{
+        await sql('UPDATE carts SET id=id WHERE id=?',[cart]);
+        const rows=await orderRows(sql,cart);
+        if(!rows.length)return {};
+        const items=rows.map(row=>{
+          const p=JSON.parse(row.data);
+          const variant=[...(p.colors||[]),...(p.legacyColors||[])].find(c=>c.key===row.color)?.name||row.color;
+          return {name:p.name+(variant?' ('+variant+')':''),qty:row.quantity,price:row.price};
+        });
+        const id=randomUUID(),created=Date.now(),snapshot=JSON.stringify(items);
+        const added=await sql('INSERT INTO checkout_leads(id,cart,name,phone,items,created) VALUES(?,?,?,?,?,?) ON CONFLICT(cart) DO NOTHING RETURNING id',[id,cart,name,phone,snapshot,created]);
+        if(added.length){
+          const text=['You got a new checkout lead.',name,phone,...items.map(i=>i.qty+' x '+i.name+' - INR '+i.price*i.qty)].join('\n');
+          await sql('INSERT INTO lead_mail(id,body,next_attempt) VALUES(?,?,?)',[id,text,created]);
+        }else await sql("UPDATE checkout_leads SET name=?,phone=?,items=? WHERE cart=? AND name<>''",[name,phone,snapshot,cart]);
         return {};
       });
     },

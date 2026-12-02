@@ -134,6 +134,12 @@ export async function centralHandler(db,origin,onCreate){
           result=await saveAudience(db,shop,body);
         } else if (req.method==='POST' && path==='/admin/ads') {
           result=await createPausedAd(db,shop,body);
+        } else if(req.method==='POST' && path==='/admin/delete-lead'){
+          await db.transaction(async sql=>{
+            await sql("UPDATE checkout_leads SET name='',phone='',items='[]' WHERE id=?",[body.id]);
+            await sql('DELETE FROM lead_mail WHERE id=?',[body.id]);
+          });
+          result={ok:true};
         } else if(req.method==='GET' && path==='/admin/data'){
           const {content,products}=await shop.storefront(true);
           const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase ORDER BY p.placed_at DESC,p.id DESC");
@@ -147,7 +153,8 @@ export async function centralHandler(db,origin,onCreate){
           }
           const customers=(await db.sql('SELECT id,email FROM customers ORDER BY email')).map(c=>({...c,firstName:firstNames.get(c.id)||''}));
           const admins=await db.sql('SELECT id,username FROM central_account ORDER BY id');
-          result={...content,products,coupons,orders,customers,admins,currentAdmin:session.id};
+          const leads=await db.sql("SELECT id,name,phone,items,created FROM checkout_leads WHERE name<>'' ORDER BY created DESC");
+          result={...content,products,coupons,orders,customers,admins,leads:leads.map(l=>({...l,items:JSON.parse(l.items)})),currentAdmin:session.id};
         }else if(req.method==='POST' && path==='/admin/accounts'){
           result=await db.transaction(async sql=>{
             await sql('UPDATE store_content SET id=id WHERE id=1');
