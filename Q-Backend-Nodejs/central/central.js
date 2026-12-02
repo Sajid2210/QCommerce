@@ -62,6 +62,17 @@ function open(title,body){$('dialogTitle').textContent=title;$('details').innerH
 function order(o){
   const next=steps.includes(o.status)?steps[steps.indexOf(o.status)+1]:null;
   open('Order #'+o.id.slice(0,8),'<p class="hint">'+safe(o.id)+'</p><p><span class="pill">'+safe(o.status)+'</span> · '+date(o.placed_at)+'</p><h3>Delivery</h3><p>'+safe(o.shipping.name)+'<br>'+safe(o.shipping.address)+'<br>PIN '+safe(o.shipping.pin)+'</p>'+o.items.map(i=>'<div class="row"><span>'+safe(i.name)+' × '+i.quantity+'</span><b>'+money(i.unitPrice*i.quantity)+'</b></div>').join('')+(o.shipping.paidPaise!=null?'<div class="row"><b>'+safe(o.shipping.method)+' · Paid</b><b>'+money(o.shipping.paidPaise/100)+'</b></div>':'')+'<div class="row"><b>Due on delivery</b><b>'+money(o.shipping.duePaise!=null?o.shipping.duePaise/100:o.total)+'</b></div>'+(next?'<button class="primary" id="advance">Mark as '+next.toLowerCase()+'</button>':''));
+  if(['Placed','Packed'].includes(o.status)){
+    const cancel=document.createElement('button');
+    cancel.textContent='Record cancellation';
+    $('details').append(cancel);
+    cancel.onclick=()=>{
+      const paid=o.shipping.paidPaise>0;
+      if(confirm((paid?'Confirm the payment has already been refunded. ':'')+'Cancel this order and return its items to stock?')){
+        update('fulfill',{id:o.id,status:'Cancelled',refundHandled:paid});
+      }
+    };
+  }
   if(next)$('advance').onclick=()=>update('fulfill',{id:o.id,status:next});
 }
 async function update(path,body){

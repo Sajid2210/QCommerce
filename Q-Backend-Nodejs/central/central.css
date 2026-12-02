@@ -101,4 +101,11 @@
 .funnel-stage legend label{display:flex;align-items:center;gap:8px}.funnel-stage legend input{width:auto}
 .stage-fields,.stage-media,.funnel-preset[open]{display:grid;gap:12px}.stage-fields[hidden]{display:none}
 .funnel-preset summary{cursor:pointer;font-weight:600}.stage-fields p,.setup-pending{font-size:.85rem;color:#536a55}
+.ad-workspace{display:grid;gap:16px;min-width:0;margin-top:16px}
+.ad-workspace .box{min-width:0;margin:0}
+.ad-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:10px 0}
+.ad-toolbar label{display:grid;gap:5px;min-width:0}
+.ad-toolbar select,.ad-toolbar input{max-width:100%;padding:10px;border:1px solid #bac8b9;border-radius:6px;background:white;color:inherit;font:inherit}
+.ad-toolbar [role=status]{overflow-wrap:anywhere}
+@media(max-width:640px){.ad-toolbar{display:grid;align-items:stretch}.ad-toolbar select{width:100%}}
 .setup-pending:empty{display:none}.ads-preview img,.ads-preview video{max-width:100%;max-height:220px;object-fit:contain}

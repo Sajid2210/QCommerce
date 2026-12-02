@@ -85,7 +85,10 @@ export function commerce(db,deliver,gateway=gateways) {
     if(body.expectedTotal !== undefined && body.expectedTotal!==total){
       reject(409,'The order total changed. Reload checkout to review it.');
     }
-    return {lines,total,shipping:{...shipping,...(coupon && {coupon:coupon.code,discount:coupon.discount})},cart:await cartItems(sql,cart)};
+    const click=body.attribution;
+    const attributed=click && [click.campaign,click.adset,click.ad].every(id=>typeof id==='string' && /^\d{1,30}$/.test(id)) &&
+      Number.isFinite(click.at) && click.at<=Date.now()+60000 && click.at>=Date.now()-7*86400000;
+    return {lines,total,...(attributed && {attribution:{campaign:click.campaign,adset:click.adset,ad:click.ad}}),shipping:{...shipping,...(coupon && {coupon:coupon.code,discount:coupon.discount})},cart:await cartItems(sql,cart)};
   }
   async function record(sql,cart,requestKey,quote,payment,duplicate=false){
     const {shipping,lines,total}=quote,id=randomUUID();
@@ -100,6 +103,10 @@ export function commerce(db,deliver,gateway=gateways) {
     if(!review)for(const [product,qty] of quantities)await sql('UPDATE products SET stock=stock-? WHERE id=?',[qty,product]);
     const details={...shipping,method:'COD',...payment};
     await sql('INSERT INTO purchases(id,cart,request_key,placed_at,total,shipping,items) VALUES(?,?,?,?,?,?,?)',[id,cart,requestKey,new Date().toISOString(),total,JSON.stringify(details),JSON.stringify(lines)]);
+    if(quote.attribution){
+      const {campaign,adset,ad}=quote.attribution;
+      await sql('INSERT INTO ad_order_sources(purchase,campaign,adset,ad) SELECT ?,campaign,adset,ad FROM ad_creative_ids WHERE campaign=? AND adset=? AND ad=?',[id,campaign,adset,ad]);
+    }
     if(payment && !review)await queueMetaEvent(sql,quote.meta,'Purchase',lines,total,id);
     if(review)await sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[id,duplicate?'Paid - duplicate payment review':'Paid - stock review']);
     if(shipping.email){
@@ -115,14 +122,14 @@ export function commerce(db,deliver,gateway=gateways) {
     customers,
     async trackView(product,context){
       if(!Number.isSafeInteger(product))reject(400,'Invalid product.');
-      const [row]=await db.sql('SELECT id,price FROM products WHERE id=?',[product]);
-      if(row)await queueMetaEvent(db.sql,context,'ViewContent',[{id:row.id,unitPrice:row.price,quantity:1}],row.price);
+      const [row]=await db.sql('SELECT id,price,data FROM products WHERE id=?',[product]);
+      if(row)await queueMetaEvent(db.sql,context,'ViewContent',[{id:row.id,category:JSON.parse(row.data).categoryId,unitPrice:row.price,quantity:1}],row.price);
       return {};
     },
     trackCheckout(cart,code,context){
       return db.transaction(async sql=>{
         const rows=await orderRows(sql,cart);
-        const lines=rows.map(r=>({id:r.id,unitPrice:r.price,quantity:r.quantity}));
+        const lines=rows.map(r=>({id:r.id,category:JSON.parse(r.data).categoryId,unitPrice:r.price,quantity:r.quantity}));
         const subtotal=lines.reduce((sum,r)=>sum+r.unitPrice*r.quantity,0);
         const coupon=code && (await cartOffers(sql,rows)).coupons.find(c=>c.code===code);
         await queueMetaEvent(sql,context,'InitiateCheckout',lines,subtotal-(coupon?.discount||0));
@@ -225,7 +232,7 @@ export function commerce(db,deliver,gateway=gateways) {
         if(delta>0 && (total+delta>p.stock||quantity>99))reject(409,'Available quantity exceeded.');
         if(quantity)await sql('INSERT INTO cart_lines(cart,product,color,quantity) VALUES(?,?,?,?) ON CONFLICT(cart,product,color) DO UPDATE SET quantity=excluded.quantity',[cart,id,color,quantity]);
         else await sql('DELETE FROM cart_lines WHERE cart=? AND product=? AND color=?',[cart,id,color]);
-        if(delta>0)await queueMetaEvent(sql,meta,'AddToCart',[{id,unitPrice:p.price,quantity:1}],p.price);
+        if(delta>0)await queueMetaEvent(sql,meta,'AddToCart',[{id,category:JSON.parse(p.data).categoryId,unitPrice:p.price,quantity:1}],p.price);
         return cartItems(sql,cart);
       });
     },

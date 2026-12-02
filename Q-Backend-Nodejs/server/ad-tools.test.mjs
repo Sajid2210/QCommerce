@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {initialize,sqlite} from './database.mjs';
+import {commerce} from './commerce.mjs';
+import {adTool,catalogCsv} from './ad-tools.mjs';
+import {createPausedAd} from './meta-ads.mjs';
+
+test('catalog feed quotes fields, includes availability and shares product IDs with Meta events', async()=>{
+  const feed=await catalogCsv({storefront:async()=>({products:[{id:23,name:'Bike "Pro"',price:28000,stock:0,path:'/bikes/atv/pro',images:['/api/media/test'],categoryId:'atv'}]})});
+  assert.match(feed,/"23","Bike ""Pro"""/);
+  assert.match(feed,/"out of stock","new","28000.00 INR"/);
+  assert.match(feed,/"atv"$/);
+});
+
+test('catalog campaign, tracked COD checkout, performance report, study retries and scoped controls',async()=>{
+  Object.assign(process.env,{META_AD_ACCOUNT_ID:'100',META_CATALOG_ID:'101',META_PIXEL_ID:'102',META_BUSINESS_ID:'103',META_PAGE_ID:'104',META_ADS_ACCESS_TOKEN:'mock'});
+  const db=await sqlite(':memory:');
+  try{
+    await initialize(db);
+    const shop=commerce(db);
+    const [product]=await shop.products();
+    const requests=[];
+    const request=async(url,options)=>{
+      const edge=new URL(url).pathname.split('/').pop();
+      const body=Object.fromEntries(options.body||[]);
+      requests.push({edge,body});
+      const results={act_100:{currency:'INR'},product_sets:{data:[{id:'300',name:'Bikes'}]},campaigns:{id:'400'},adsets:{id:'401'},adcreatives:{id:'402'},ads:{id:'403'},
+        insights:{data:[{campaign_id:'400',adset_id:'401',ad_id:'403',spend:'125',actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'1'}]}]},
+        ad_studies:{id:'500'},customaudiences:{id:'501'},'888':{campaign_id:'999'}};
+      assert.ok(results[edge],edge);
+      return Response.json(results[edge]);
+    };
+    const campaign=await createPausedAd(db,shop,{target:'product:'+product.id,name:'Catalog test',key:randomUUID(),productSet:'300',budget:300,message:'Shop',ageMin:32,ageMax:55,regions:['123']},request);
+    assert.equal(campaign.state,'Paused');
+    const set=requests.find(r=>r.edge==='adsets').body, creative=requests.find(r=>r.edge==='adcreatives').body;
+    assert.equal(JSON.parse(set.promoted_object).product_set_id,'300');
+    assert.equal(JSON.parse(set.targeting).age_max,55);
+    assert.equal(JSON.parse(set.targeting).geo_locations.regions[0].key,'123');
+    assert.match(creative.url_tags,/utm_content={{ad.id}}/);
+    assert.ok(JSON.parse(creative.object_story_spec).template_data);
+    const {id}=await shop.session();
+    await shop.change(id,product.id,1);
+    const order=await shop.checkout(id,{name:'Buyer',address:'Test address',pin:'560001',requestKey:randomUUID(),attribution:{campaign:'400',adset:'401',ad:'403',at:Date.now()}});
+    await db.sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[order.id,'Delivered']);
+    const tool=body=>adTool(db,shop,body,request);
+    const report=await tool({action:'report',days:7});
+    assert.equal(report.rows[0].delivered,1);
+    assert.equal(report.rows[0].cod,1);
+    assert.equal(report.rows[0].spend,125);
+    assert.equal((await tool({action:'report',orderMethod:'semi'})).rows[0].placed,0);
+    await assert.rejects(tool({action:'control',kind:'ad',id:'888',campaign:'400',operation:'status',value:'ACTIVE'}),/mismatch/);
+    await tool({action:'audience',stage:'cart',category:product.categoryId,days:14});
+    const rule=JSON.parse(requests.at(-1).body.rule);
+    assert.equal(rule.inclusions.rules[0].retention_seconds,14*86400);
+    assert.match(JSON.stringify(rule),/InitiateCheckout/);
+    let hasFeed=false,uploads=0;
+    const catalogRequest=async(url,options)=>{
+      const path=new URL(url).pathname;
+      const body=Object.fromEntries(options.body||[]);
+      if(path.endsWith('/product_feeds') && options.method==='GET')return Response.json({data:hasFeed?[{id:'701',name:'QCommerce storefront'}]:[]});
+      if(path.endsWith('/product_feeds') || path.endsWith('/701')){
+        const schedule=JSON.parse(body.schedule);
+        assert.equal(schedule.interval,'DAILY');
+        assert.ok(schedule.url.endsWith('/api/meta/catalog.csv'));
+        hasFeed=true;
+        return Response.json({id:'701'});
+      }
+      assert.ok(path.endsWith('/701/uploads'));uploads++;
+      return Response.json({id:'702'});
+    };
+    await adTool(db,shop,{action:'catalog'},catalogRequest);
+    await adTool(db,shop,{action:'catalog'},catalogRequest);
+    assert.equal(uploads,2);
+    await db.sql("INSERT INTO central_ads(id,name,state,created,campaign) VALUES('b','B','Paused',0,'410')");
+    const experiment={action:'experiment',first:'400',second:'410',name:'Photo variants',start:new Date(Date.now()+86400000).toISOString(),end:new Date(Date.now()+86400000*5).toISOString()};
+    await tool(experiment);await tool(experiment);
+    assert.equal(requests.filter(r=>r.edge==='ad_studies').length,1);
+    assert.equal((await tool({action:'studies'}))[0].study,'500');
+  }finally{await db.close();}
+});

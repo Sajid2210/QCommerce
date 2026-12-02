@@ -17,6 +17,8 @@ export async function queueMetaEvent(sql, context, name, lines, value, orderId) 
   if (!context || !lines.length) return;
   const contents = lines.map(line => ({id: String(line.id), quantity: line.quantity, item_price: line.unitPrice}));
   const data = {content_type: 'product', currency: 'INR', value};
+  const categories=[...new Set(lines.map(l=>l.category).filter(Boolean))];
+  if(categories.length)data.category_keys='|'+categories.join('|')+'|';
   if (name === 'ViewContent') data.content_ids = contents.map(item => item.id);
   else data.contents = contents;
   if (name === 'InitiateCheckout') data.num_items = contents.reduce((sum, item) => sum + item.quantity, 0);

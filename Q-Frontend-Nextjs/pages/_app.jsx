@@ -2,14 +2,17 @@ import '../styles/store.css';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { storeSeo } from '../lib/seo.mjs';
+import {rememberAdClick} from '../lib/meta-events';
 import Head from 'next/head';
 import { Storefront } from '../components/Storefront';
 export default function App({ Component, pageProps }) {
   const router = useRouter();
   const seo = storeSeo(router.pathname, pageProps);
   useEffect(() => {
+    rememberAdClick();
     let previousPath = window.location.pathname;
     function trackPageView() {
+      rememberAdClick();
       const path = window.location.pathname;
       if (path === previousPath) return;
       previousPath = path;

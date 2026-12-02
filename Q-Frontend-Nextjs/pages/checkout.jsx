@@ -1,3 +1,4 @@
+import {checkoutAttribution} from '../lib/meta-events';
 import { useEffect, useRef, useState } from 'react';
 import { storeProps } from '../lib/store-props';
 import { money, storeRequest } from '../lib/catalog.mjs';
@@ -118,6 +119,7 @@ export default function Checkout() {
         sessionStorage.setItem('quesec.checkout', requestKey);
       }
       const payload = {
+        attribution:checkoutAttribution(),
         useSavedAddress: true,
         delivery: address,
         coupon: purchase.coupon?.code,

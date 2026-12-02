@@ -19,6 +19,7 @@ async function adImageBytes(db, image) {
   return jpeg.toString('base64');
 }
 
+import {adTool} from './ad-tools.mjs';
 import {categoryPath} from './content.mjs';
 import {RequestError} from './commerce.mjs';
 
@@ -89,6 +90,12 @@ export async function saveAudience(db,shop,body,request = fetch) {
     if (id && !numericId(id)) invalid('Use numeric Meta audience or interest IDs.');
     preset[field] = id;
   }
+  if(body.targeting){
+    const {min,max,regions}=body.targeting;
+    if(![min,max].every(Number.isInteger) || min<18 || max>65 || min>max ||
+      !Array.isArray(regions) || regions.length>50 || regions.some(r=>!numericId(r?.key)||typeof r.name!=='string'||r.name.length>150)) invalid('Choose valid ages and delivery states.');
+    preset.targeting={min,max,regions:regions.map(({key,name})=>({key,name}))};
+  }
   const ids = [preset.view,preset.cart,preset.purchase].filter(Boolean);
   if (new Set(ids).size !== ids.length) invalid('Use separate audiences for viewers, cart and purchasers.');
   await verifyPreset(preset,request);
@@ -140,7 +147,13 @@ function campaignStages(input,preset) {
     const media = row.media ?? [];
     if (!Array.isArray(media) || media.length>10 || media.some(m=> !m || !(m.type==='image' ? /^[a-f0-9]{32}$/i.test(m.id || '') : m.type==='video' && numericId(m.id)))) invalid('Choose up to ten valid media files per stage.');
     const cold = row.stage==='discover';
-    const targeting = {age_min:25,geo_locations:{countries:['IN']},targeting_automation:{advantage_audience:cold?1:0}};
+    const min=input.ageMin??25, max=input.ageMax??65;
+    if (![min,max].every(Number.isInteger) || min<18 || max>65 || max<min) invalid('Choose ages from 18 to 65+.');
+    const regions=input.regions??[];
+    if(!Array.isArray(regions)||regions.length>50 || !regions.every(numericId)) invalid('Choose valid delivery regions.');
+    const geo=regions.length?{regions:regions.map(key=>({key}))}:{countries:['IN']};
+    const targeting = {age_min:min,geo_locations:geo,targeting_automation:{advantage_audience:cold && min<=25 && max===65?1:0}};
+    if(max<65)targeting.age_max=max;
     if (!cold) {
       if (!preset[row.stage] || !preset.purchase) invalid('Link the stage audience and purchaser exclusion in the category preset first.');
       targeting.custom_audiences = [{id:preset[row.stage]}];
@@ -161,13 +174,18 @@ export async function createPausedAd(db, shop, input, request = fetch) {
   const target = (await adTargets(shop)).find(t => t.key === input.target);
   const name = String(input.name || '').trim();
 
-  if (!target || !target.image || !name || name.length > 125 ||
+  if (!target || (!target.image && !input.productSet) || !name || name.length > 125 ||
       !/^[a-f0-9-]{36}$/i.test(input.key || ''))
     throw new RequestError(400, 'Choose a product or category with an image, enter ad text and a whole-rupee daily budget.');
   const [saved] = await db.sql('SELECT data FROM central_ad_presets WHERE category=?',[target.category]);
   const preset = saved ? JSON.parse(saved.data) : {};
   const stages = campaignStages(input,preset);
   await verifyPreset(preset,request);
+  const setId=input.productSet || '';
+  if(setId){
+    if(!numericId(setId) || stages.some(s=>s.media.length))invalid('Catalog ads use product-set images. Remove custom media.');
+    if(!(await adTool(db,shop,{action:'sets'},request)).some(s=>s.id===setId))invalid('Select a product set from the configured catalog.');
+  }
   const endpoint = 'https://graph.facebook.com/v27.0/act_' + account;
   const headers = {Authorization: 'Bearer ' + token};
   const accountResponse = await request(endpoint + '?fields=currency', {headers, signal: AbortSignal.timeout(15000)});
@@ -199,10 +217,10 @@ export async function createPausedAd(db, shop, input, request = fetch) {
     return value;
   }
   try {
-    const needsCover = stages.some(row => !row.media.length || row.media.some(asset => asset.type === 'video'));
+    const needsCover = !setId && stages.some(row => !row.media.length || row.media.some(asset => asset.type === 'video'));
     const hash = needsCover ? await post('adimages', {bytes:await adImageBytes(db, target.image)}) : null;
     stage = 'campaign';
-    const campaign = await post('campaigns',{name,objective:'OUTCOME_SALES',status:'PAUSED',special_ad_categories:[],is_adset_budget_sharing_enabled:false});
+    const campaign = await post('campaigns',{name,objective:'OUTCOME_SALES',...(setId && {promoted_object:{product_catalog_id:process.env.META_CATALOG_ID}}),status:'PAUSED',special_ad_categories:[],is_adset_budget_sharing_enabled:false});
     await db.sql('UPDATE central_ads SET campaign=? WHERE id=?',[campaign,input.key]);
     let ad;
     for (const row of stages) {
@@ -210,19 +228,20 @@ export async function createPausedAd(db, shop, input, request = fetch) {
       stage = 'ad set';
       const adset = await post('adsets',{name:setName,campaign_id:campaign,status:'PAUSED',daily_budget:row.budget*100,
         billing_event:'IMPRESSIONS',optimization_goal:'OFFSITE_CONVERSIONS',destination_type:'WEBSITE',
-        bid_strategy:'LOWEST_COST_WITHOUT_CAP',promoted_object:{pixel_id:pixel,custom_event_type:'PURCHASE'},
+        bid_strategy:'LOWEST_COST_WITHOUT_CAP',promoted_object:{pixel_id:pixel,custom_event_type:'PURCHASE',...(setId && {product_set_id:setId})},
         targeting:row.targeting});
       const assets = row.media.length ? row.media : [{type:'image',id:hash}];
       for (const [index,asset] of assets.entries()) {
         stage = 'creative';
         const call_to_action = {type:'SHOP_NOW',value:{link:target.link}};
-        const story = asset.type==='video' ?
+        const story = setId ? {template_data:{link:target.link,name:'{{product.name}}',message:row.message,call_to_action:{type:'SHOP_NOW'}}} : asset.type==='video' ?
           {video_data:{video_id:asset.id,image_hash:hash,title:name,message:row.message,call_to_action}} :
           {link_data:{name,message:row.message,link:target.link,image_hash:asset.id,call_to_action}};
         const adName = assets.length>1 ? setName+' - '+(index+1) : setName;
-        const creative = await post('adcreatives',{name:adName,object_story_spec:{page_id:page,...story}});
+        const creative = await post('adcreatives',{name:adName,url_tags:'utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}',...(setId && {product_set_id:setId}),object_story_spec:{page_id:page,...story}});
         stage = 'ad';
         ad = await post('ads',{name:adName,adset_id:adset,creative:{creative_id:creative},status:'PAUSED'});
+        await db.sql('INSERT INTO ad_creative_ids(ad,adset,campaign) VALUES(?,?,?) ON CONFLICT(ad) DO NOTHING',[ad,adset,campaign]);
       }
     }
     await db.sql("UPDATE central_ads SET state='Paused',ad=? WHERE id=?",[ad,input.key]);

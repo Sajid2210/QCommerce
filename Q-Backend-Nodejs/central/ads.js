@@ -12,7 +12,7 @@ async function drawAds() {
       '<tr><td>'+safe(row.name)+'</td><td><span class="pill">'+safe(row.state)+'</span></td><td>'+safe(row.campaign || '—')+'</td><td>'+safe(row.detail)+'</td></tr>'),'No campaigns created from Q-central.');
   }
   try {
-    const {targets,presets,history} = await api('ads');
+    const {targets,presets,history,campaigns} = await api('ads');
     if (!panel.isConnected) return;
     const option = (value,label) => '<option value="'+safe(value)+'">'+safe(label)+'</option>';
     const stageCard = ([id,label]) => '<fieldset class="funnel-stage" data-stage="'+id+'"><legend><label><input type="checkbox" name="enabled" '+(id==='discover'?'checked':'')+'> '+label+'</label></legend><div class="stage-fields">'+
@@ -23,15 +23,65 @@ async function drawAds() {
       '<form id="metaAdForm" class="review-form ads-form"><div class="ads-fields"><label>Campaign type<select name="mode">'+option('single','Single ad stage')+option('funnel','Create funnel')+'</select></label>'+
       '<label>Product or category<select required name="target"><option value="">Choose a destination</option>'+targets.map(t=>option(t.key,(t.key.startsWith('product:')?'Product · ':'Category · ')+t.name)).join('')+'</select></label>'+
       '<label>Headline and campaign name<input name="headline" maxlength="125" required></label>'+
-      '<details class="funnel-preset"><summary>Category audience preset</summary><p>For a full funnel, choose viewers, cart or checkout visitors, and purchasers. Create missing website audiences in <a href="https://adsmanager.facebook.com/adsmanager/audiences" target="_blank" rel="noopener">Meta Audiences</a>, then refresh this list.</p>'+
+      '<details class="funnel-preset"><summary>Category audience preset</summary><p>Choose audiences for this category or create one from website events. New category rules match events carrying the category from this release.</p>'+
+      '<label>Website audience<select id="newAudienceKind"><option value="view">Category viewers</option><option value="cart">Category cart or checkout</option><option value="purchase">All purchasers</option></select></label><label>Lookback (days)<input id="audienceDays" type="number" min="1" max="180" value="30"></label><button type="button" id="newAudience">Create audience in Meta</button>'+
       '<button type="button" id="refreshAudiences">Refresh audiences</button><p role="status" id="audienceListStatus"></p>'+
       '<label>Copy from category<select id="copyAudience"><option value="">Choose a saved preset</option></select></label>'+
       Object.entries(presetFields).map(([id,label])=>'<label>'+label+(id==='interest'?'<input inputmode="numeric" data-preset="interest">':'<select data-preset="'+id+'"></select>')+'</label>').join('')+
       '<button type="button" id="saveAudience">Save audience preset</button><p role="status" id="presetStatus"></p></details>'+
+      '<details class="funnel-preset"><summary>Age, delivery regions and catalog ads</summary><label>Minimum age<input name="ageMin" type="number" min="18" max="65" value="25" required></label><label>Maximum age (65 means 65+)<input name="ageMax" type="number" min="18" max="65" value="65" required></label><label>Indian state<input id="regionQuery" placeholder="Search by name"></label><button type="button" id="searchRegions">Find states</button><label>Matching states<select id="regionMatches"></select></label><button type="button" id="addRegion">Add state</button><div id="selectedRegions"></div><button id="loadSets" type="button">Load catalog product sets</button><button type="button" id="categorySet">Use this category as a product set</button><label>Creative source<select name="productSet"><option value="">Product image or uploaded media</option></select></label><p role="status" id="targetStatus"></p></details>'+
       Object.entries(stages).map(stageCard).join('')+'</div><section class="ads-preview"><h3>Campaign preview</h3><div id="metaAdPreview"></div></section>'+
       '<div class="campaign-summary"><strong id="adTotal"></strong><span>India · Ages 25+ · Website purchases</span></div><p class="campaign-status" role="status"></p></form>')+
       box('Campaign creation history','','<div id="adsHistory">'+historyTable(history)+'</div>');
     const form = panel.querySelector('form'), fields = form.elements;
+    salesWorkspace(panel,campaigns);
+    const regions=new Map();
+    const renderRegions=()=>{
+      $('selectedRegions').innerHTML=[...regions].map(([id,name])=>'<button type="button" data-region="'+safe(id)+'">Remove '+safe(name)+'</button>').join('') || 'All India';
+      render();
+    };
+    $('selectedRegions').onclick=e=>{if(e.target.dataset.region){regions.delete(e.target.dataset.region);renderRegions();}};
+    $('searchRegions').onclick=async()=>{
+      try{const matches=await api('ad-tools',{action:'regions',query:$('regionQuery').value});
+        $('regionMatches').innerHTML=matches.map(r=>option(r.key,r.name)).join('');
+        $('targetStatus').textContent=matches.length?'':'No states matched.';
+      }catch(e){$('targetStatus').textContent=e.message;}
+    };
+    $('addRegion').onclick=()=>{const o=$('regionMatches').selectedOptions[0];if(o){regions.set(o.value,o.text);renderRegions();}};
+    $('loadSets').onclick=async()=>{
+      try{const sets=await api('ad-tools',{action:'sets'});fields.productSet.innerHTML=option('','Product image or uploaded media')+sets.map(s=>option(s.id,s.name)).join('');
+        $('targetStatus').textContent=sets.length?'':'Create a product set in Commerce Manager after catalog sync.';render();
+      }catch(e){$('targetStatus').textContent=e.message;}
+    };
+    $('categorySet').onclick=async e=>{
+      const category=current()?.category,button=e.currentTarget;
+      if(!category){$('targetStatus').textContent='Choose a destination first.';return;}
+      button.disabled=true;
+      try{
+        const result=await api('ad-tools',{action:'category-set',category});
+        if(current()?.category!==category)return;
+        if(![...fields.productSet.options].some(o=>o.value===result.id))fields.productSet.add(new Option(result.name,result.id));
+        fields.productSet.value=result.id;
+        $('targetStatus').textContent='Category product set selected.';
+        render();
+      }catch(error){$('targetStatus').textContent=error.message;}finally{button.disabled=false;}
+    };
+    fields.productSet.onchange=render;
+    $('newAudienceKind').onchange=e=>{$('audienceDays').value={view:30,cart:7,purchase:180}[e.target.value];};
+    $('newAudience').onclick=async e=>{
+      const t=current(), stage=$('newAudienceKind').value, button=e.currentTarget;
+      if(!t){$('presetStatus').textContent='Choose a destination first.';return;}
+      button.disabled=true;
+      try{
+        const a=await api('ad-tools',{action:'audience',category:t.category,stage,days:Number($('audienceDays').value)});
+        audiences.push(a);
+        if(current()?.category===t.category){
+          const values=Object.fromEntries(presetInputs.map(el=>[el.dataset.preset,el.value]));
+          showPreset({...values,[stage]:a.id});
+          $('presetStatus').textContent='Audience created. Save this category preset to use it.';
+        }
+      }catch(err){$('presetStatus').textContent=err.message;}finally{button.disabled=false;}
+    };
     const cards = [...form.querySelectorAll('[data-stage]')];
     const current = () => targets.find(t=>t.key===fields.target.value);
     const selected = () => cards.filter(c=>!c.hidden && c.querySelector('[name=enabled]').checked);
@@ -87,6 +137,7 @@ async function drawAds() {
           input.required = !input.disabled;
         }
       }
+      form.querySelector('.campaign-summary span').textContent=(regions.size?[...regions.values()].join(', '):'India')+' · Ages '+fields.ageMin.value+'–'+(fields.ageMax.value==='65'?'65+':fields.ageMax.value)+' · Website purchases';
       const active = selected();
       const total = active.reduce((sum,c)=>sum+Number(c.querySelector('[name=budget]').value),0);
       $('adTotal').textContent = 'Total daily budget · ₹'+total.toLocaleString('en-IN');
@@ -98,7 +149,7 @@ async function drawAds() {
           return '<div class="ads-copy"><b>'+safe(stages[id])+'</b><p>'+safe(id==='discover'?(preset.interest?'Interest suggestion '+preset.interest:'Broad audience'):'Audience '+preset[id])+'</p>'+
             (exclude.length?'<p>Exclude '+safe(exclude.join(', '))+'</p>':'')+
             '<p>'+safe(c.querySelector('[name=message]').value)+'</p>'+
-            (media.length ? media.map(m=>m.file.type==='video/mp4'?'<video controls preload="metadata" src="'+safe(m.url)+'"></video>':'<img alt="" src="'+safe(m.url)+'">').join('') : target.image?thumb(new URL(target.image).pathname):'')+'</div>';
+            (fields.productSet.value?'Catalog · '+safe(fields.productSet.selectedOptions[0].text):media.length ? media.map(m=>m.file.type==='video/mp4'?'<video controls preload="metadata" src="'+safe(m.url)+'"></video>':'<img alt="" src="'+safe(m.url)+'">').join('') : target.image?thumb(new URL(target.image).pathname):'')+'</div>';
         }).join('') : 'Choose a product or category.';
     }
     function mediaList(card) {
@@ -107,14 +158,22 @@ async function drawAds() {
     }
     form.oninput = e=>{if (!e.target.matches('select,[type=file],[data-preset]')) render();};
     fields.mode.onchange=render;
-    fields.target.onchange=()=>{const t=current();fields.headline.value=t?.name || '';showPreset(presets[t?.category]);$('presetStatus').textContent='';render();};
-    $('copyAudience').onchange=e=>showPreset(presets[e.target.value]);
+    function applyPreset(p){
+      showPreset(p);
+      fields.ageMin.value=p?.targeting?.min??25;
+      fields.ageMax.value=p?.targeting?.max??65;
+      regions.clear();
+      for(const r of p?.targeting?.regions||[])regions.set(r.key,r.name);
+      renderRegions();
+    }
+    fields.target.onchange=()=>{const t=current();fields.headline.value=t?.name || '';fields.productSet.value='';applyPreset(presets[t?.category]);$('presetStatus').textContent='';render();};
+    $('copyAudience').onchange=e=>applyPreset(presets[e.target.value]);
     $('saveAudience').onclick=async()=>{
       const t=current();
       if (!t) { $('presetStatus').textContent='Choose a destination first.';return; }
       try {
         const values=Object.fromEntries(presetInputs.map(el=>[el.dataset.preset,el.value.trim()]));
-        presets[t.category]=await api('ad-preset',{category:t.category,...values});
+        presets[t.category]=await api('ad-preset',{category:t.category,...values,targeting:{min:Number(fields.ageMin.value),max:Number(fields.ageMax.value),regions:[...regions].map(([key,name])=>({key,name}))}});
         $('presetStatus').textContent='Audience preset saved.';syncCopy();render();
       } catch(e){$('presetStatus').textContent=e.message;}
     };
@@ -148,6 +207,8 @@ async function drawAds() {
       const status=form.querySelector('.campaign-status'), target=current(), active=selected();
       if(!target || !active.length){status.textContent='Select a destination and at least one stage.';return;}
       if(presetInputs.some(el=>el.value.trim()!==(presets[target.category]?.[el.dataset.preset] || ''))){status.textContent='Save the edited audience preset first.';return;}
+      if(Number(fields.ageMin.value)>Number(fields.ageMax.value)){status.textContent='Maximum age must match or exceed minimum age.';return;}
+      if(fields.productSet.value && active.some(c=>files[c.dataset.stage].length)){status.textContent='Remove uploaded media before using a catalog product set.';return;}
       busy=true;
       const controls=[...form.querySelectorAll('input,select,button,textarea'),$('createCampaign')].filter(el=>!el.disabled);
       controls.forEach(el=>el.disabled=true);
@@ -167,7 +228,7 @@ async function drawAds() {
           rows.push({stage:id,budget:Number(card.querySelector('[name=budget]').value),message:card.querySelector('[name=message]').value,media});
         }
         status.textContent='Creating paused campaign…';
-        const result=await api('ads',{key,target:target.key,name:fields.headline.value,stages:rows});
+        const result=await api('ads',{key,target:target.key,name:fields.headline.value,stages:rows,productSet:fields.productSet.value,ageMin:Number(fields.ageMin.value),ageMax:Number(fields.ageMax.value),regions:[...regions.keys()]});
         if(panel.isConnected){$('notice').textContent='Paused campaign created. Meta ID '+result.campaign;await drawAds();}
       } catch(err){
         status.textContent=err.message;

@@ -1,3 +1,4 @@
+import {catalogCsv} from './ad-tools.mjs';
 import {lookupPin} from './pincode.mjs';
 import {metaContext} from './meta-events.mjs';
 import {productReviews} from './products.mjs';
@@ -10,6 +11,9 @@ export async function api(shop,req,res,method,path,body,secure=false){
   if(method==='GET' && path==='/content')return shop.content();
   if(method==='GET' && /^\/media\/[a-f0-9]{64}$/.test(path))return shop.media(path.slice(7),res);
   if(method==='GET' && path==='/storefront')return shop.storefront();
+  if(method==='GET' && path==='/meta/catalog.csv'){
+    res.setHeader('Content-Type','text/csv; charset=utf-8');res.end(await catalogCsv(shop));return;
+  }
   const pin=method==='GET' && path.match(/^\/pincode\/([1-9]\d{5})$/)?.[1];
   if(pin){
     const place=lookupPin(pin);

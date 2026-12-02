@@ -1,3 +1,4 @@
+import {adTool} from './ad-tools.mjs';
 import {adTargets,createPausedAd,uploadAdMedia,saveAudience,accountAudiences} from './meta-ads.mjs';
 import {setLogo} from './content.mjs';
 import {listImages,deleteImage,bundledImageType} from './media-manager.mjs';
@@ -28,7 +29,7 @@ async function account(db,show){
     if(rows.length)return {username,password};
   }).then(credentials=>{if(credentials)show(credentials)});
 }
-const assets=new Map([['/ads.js',['ads.js','text/javascript']],['/images.js',['images.js','text/javascript']],['/reviews.js',['reviews.js','text/javascript']],['/bulk.js',['bulk.js','text/javascript']],['/paint.js',['paint.js','text/javascript']],['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
+const assets=new Map([['/ad-workspace.js',['ad-workspace.js','text/javascript']],['/ads.js',['ads.js','text/javascript']],['/images.js',['images.js','text/javascript']],['/reviews.js',['reviews.js','text/javascript']],['/bulk.js',['bulk.js','text/javascript']],['/paint.js',['paint.js','text/javascript']],['/management.js',['management.js','text/javascript']],['/',['index.html','text/html']],['/central.css',['central.css','text/css']],['/central.js',['central.js','text/javascript']]]);
 function workbook(operation,body){
   const script=fileURLToPath(new URL('./product-workbook.py',import.meta.url));
   return new Promise((resolve,reject)=>{
@@ -121,7 +122,9 @@ export async function centralHandler(db,origin,onCreate){
         const session=sessions.get(token);
         if(!session||!(await db.sql('SELECT id FROM central_account WHERE id=? AND salt=?',[session.id,session.salt])).length)bad(401,'Sign in to Q-central.');
         if (req.method==='GET' && path==='/admin/ads') {
-          result={presets:Object.fromEntries((await db.sql('SELECT category,data FROM central_ad_presets')).map(r=>[r.category,JSON.parse(r.data)])),targets:await adTargets(shop),history:await db.sql('SELECT * FROM central_ads ORDER BY created DESC LIMIT 50')};
+          result={presets:Object.fromEntries((await db.sql('SELECT category,data FROM central_ad_presets')).map(r=>[r.category,JSON.parse(r.data)])),targets:await adTargets(shop),campaigns:await db.sql("SELECT name,campaign FROM central_ads WHERE campaign IS NOT NULL AND state='Paused' ORDER BY created DESC"),history:await db.sql('SELECT * FROM central_ads ORDER BY created DESC LIMIT 50')};
+        } else if(req.method==='POST' && path==='/admin/ad-tools'){
+          result=await adTool(db,shop,body);
         } else if (req.method==='GET' && path==='/admin/ad-audiences') {
           result=await accountAudiences();
         } else if (req.method==='POST' && path==='/admin/ad-media') {
@@ -188,11 +191,19 @@ export async function centralHandler(db,origin,onCreate){
           result={ok:true};
         }else if(req.method==='POST' && path==='/admin/fulfill'){
           const {id,status}=body,idx=steps.indexOf(status);
-          if(idx<1 || typeof id!=='string')bad(400,'Invalid fulfillment update.');
+          if((idx<1 && status!=='Cancelled') || typeof id!=='string')bad(400,'Invalid fulfillment update.');
           await db.transaction(async sql=>{
-            const rows=await sql('UPDATE purchases SET id=id WHERE id=? RETURNING id',[id]);if(!rows.length)bad(404,'Order missing.');
+            const rows=await sql('UPDATE purchases SET id=id WHERE id=? RETURNING id,items,shipping',[id]);if(!rows.length)bad(404,'Order missing.');
             const [f]=await sql('SELECT status FROM fulfillment WHERE purchase=?',[id]);
-            if((f?.status??'Placed')!==steps[idx-1])bad(409,'Order status changed. Refresh and try again.');
+            const previous=f?.status??'Placed';
+            if(status==='Cancelled'){
+              if(previous==='Cancelled')return;
+              if(!['Placed','Packed'].includes(previous))bad(409,'Only orders awaiting dispatch can be cancelled.');
+              if(JSON.parse(rows[0].shipping).paidPaise>0 && body.refundHandled!==true)bad(409,'Confirm the payment refund before recording cancellation.');
+              for(const item of JSON.parse(rows[0].items).sort((a,b)=>a.id-b.id)){
+                await sql('UPDATE products SET stock=stock+? WHERE id=?',[item.quantity,item.id]);
+              }
+            }else if(previous!==steps[idx-1])bad(409,'Order status changed. Refresh and try again.');
             await sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?) ON CONFLICT(purchase) DO UPDATE SET status=excluded.status',[id,status]);
           });result={ok:true};
         }else if(req.method==='POST' && path==='/admin/logout'){sessions.delete(token);result={ok:true}}

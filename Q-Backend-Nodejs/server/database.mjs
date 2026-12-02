@@ -27,6 +27,10 @@ export async function initialize(db) {
       'CREATE TABLE IF NOT EXISTS order_email_queue (purchase TEXT PRIMARY KEY REFERENCES purchases(id),next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
       'CREATE TABLE IF NOT EXISTS fulfillment (purchase TEXT PRIMARY KEY REFERENCES purchases(id), status TEXT NOT NULL)'
     ]) await sql(statement);
+    await sql('CREATE TABLE IF NOT EXISTS ad_order_sources(purchase TEXT PRIMARY KEY REFERENCES purchases(id),campaign TEXT NOT NULL,adset TEXT NOT NULL,ad TEXT NOT NULL)');
+    await sql('CREATE TABLE IF NOT EXISTS ad_creative_ids(ad TEXT PRIMARY KEY,adset TEXT NOT NULL,campaign TEXT NOT NULL)');
+    await sql('CREATE TABLE IF NOT EXISTS ad_experiments(signature TEXT PRIMARY KEY,name TEXT NOT NULL,study TEXT,first_campaign TEXT NOT NULL,second_campaign TEXT NOT NULL,starts BIGINT NOT NULL,ends BIGINT NOT NULL)');
+    await sql('CREATE TABLE IF NOT EXISTS ad_spend_alerts(campaign TEXT PRIMARY KEY,amount INTEGER NOT NULL)');
     await sql("CREATE TABLE IF NOT EXISTS cart_lines (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), color TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart,product,color))");
     await sql('CREATE TABLE IF NOT EXISTS store_migrations (name TEXT PRIMARY KEY)');
     const migration = await sql("INSERT INTO store_migrations(name) VALUES('cart-colors') ON CONFLICT(name) DO NOTHING RETURNING name");

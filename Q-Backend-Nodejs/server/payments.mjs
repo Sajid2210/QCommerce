@@ -41,8 +41,9 @@ export function paymentService(db,quote,record,gateway){
       const readExisting=async sql=>{
         const [row]=await sql('SELECT * FROM payment_attempts WHERE cart=? AND request_key=? AND method=?',[cart,requestKey,method]);
         if(!row)return null;
-        const {meta: previousTracking,...previousQuote}=JSON.parse(row.snapshot);
-        if(row.status==='failed'||JSON.stringify(previousQuote)!==JSON.stringify(snapshot))fail(409,'Checkout changed. Start a new payment attempt.');
+        const {attribution: currentClick,...currentQuote}=snapshot;
+        const {meta: previousTracking,attribution: previousClick,...previousQuote}=JSON.parse(row.snapshot);
+        if(row.status==='failed'||JSON.stringify(previousQuote)!==JSON.stringify(currentQuote))fail(409,'Checkout changed. Start a new payment attempt.');
         return {id:row.id,gateway:JSON.parse(row.gateway),receipt:row.placed};
       };
       const existing=await readExisting(db.sql);

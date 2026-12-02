@@ -50,6 +50,13 @@ test('two independent database connections share the catalog and fulfillment que
     await store.checkout(cart,{useSavedAddress:true,delivery,requestKey:'user-directory-'+name.split(' ')[0]+'-order'});
   }
   const directory=await get();
+  const cancelId=directory.orders.find(o=>o.status==='Placed').id;
+  const stockBefore=directory.products.find(item=>item.id===p.id).stock;
+  for(let attempt=0;attempt<2;attempt++){
+    assert.equal((await call('/admin/fulfill',{id:cancelId,status:'Cancelled'},token)).statusCode,200);
+  }
+  assert.equal((await get()).products.find(item=>item.id===p.id).stock,stockBefore+1);
+  assert.equal((await call('/admin/fulfill',{id:receipt.id,status:'Cancelled'},token)).statusCode,409);
   const [customer]=await storeDb.sql('SELECT id FROM customers WHERE email=?',[shipping.email]);
   assert.deepEqual(directory.customers,[{id:customer.id,email:shipping.email,firstName:'Test'}]);
   assert.deepEqual(directory.admins,[{id:1,username:login.username}]);
