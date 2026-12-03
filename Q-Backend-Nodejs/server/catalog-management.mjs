@@ -58,12 +58,13 @@ export async function saveCollection(sql,{kind,action,id,fields,previous},catalo
   const name=fields.name.trim();
   id=old?.id||randomUUID();
   if(kind==='series'){
-    const {tags,bullets,specifications,faqs}=fields;
+    const {tags,bullets,specifications,faqs,metaDescription=old?.metaDescription ?? ''}=fields;
+    requireValue(typeof metaDescription==='string','Enter a text meta description.');
     requireValue(Array.isArray(tags)&&tags.length===3&&tags.every(tag=>validText(tag)),'Enter exactly three non-empty Series tags.');
     requireValue(Array.isArray(bullets)&&bullets.every(b=>validText(b,2000)),'Complete each description bullet.');
     requireValue(Array.isArray(specifications)&&specifications.every(s=>validText(s?.name)&&validText(s?.value,4000)),'Complete each specification name and value.');
     requireValue(Array.isArray(faqs)&&faqs.every(f=>validText(f?.question,1000)&&validText(f?.answer,8000)),'Complete each FAQ question and answer.');
-    await sql('INSERT INTO catalog_series(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[id,JSON.stringify({name,tags:tags.map(tag=>tag.trim()),bullets,specifications,faqs})]);
+    await sql('INSERT INTO catalog_series(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[id,JSON.stringify({name,metaDescription:metaDescription.trim(),tags:tags.map(tag=>tag.trim()),bullets,specifications,faqs})]);
     return;
   }
   const {mode,ids}=fields;

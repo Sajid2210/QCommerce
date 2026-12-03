@@ -287,6 +287,7 @@ function collectionEditor(kind,record,current){
     ['faqs','FAQs','Add FAQ',['Question','Answer']]
   ];
   if(isSeries){
+    body+='<label>Meta description<textarea name="metaDescription" aria-describedby="seriesMetaHelp">'+safe(r.metaDescription)+'</textarea><small id="seriesMetaHelp">Used on every product page in this series.</small></label>';
     body+='</div></fieldset><fieldset class="product-section"><legend>Product tags (all three required)</legend><div class="tag-fields">'+[0,1,2].map(i=>'<label>Tag '+(i+1)+'<input name="tag" required maxlength="180" value="'+safe(r.tags?.[i])+'"></label>').join('')+'</div></fieldset>';
     for(const [key,title,label] of sections)body+='<fieldset class="product-section"><legend>'+title+'</legend><div id="'+key+'"></div>'+button(label,'data-append="'+key+'"')+'</fieldset>';
   }else{
@@ -330,6 +331,7 @@ function collectionEditor(kind,record,current){
   form.onsubmit=async e=>{
     e.preventDefault();const fields={name:form.elements.namedItem('name').value};
     if(isSeries){
+      fields.metaDescription=form.elements.metaDescription.value.trim();
       fields.tags=new FormData(form).getAll('tag').map(value=>value.trim());
       for(const [key] of sections)fields[key]=[...$(key).children].map(row=>{
         const [a,b]=[...row.querySelectorAll('input')].map(el=>el.value.trim());

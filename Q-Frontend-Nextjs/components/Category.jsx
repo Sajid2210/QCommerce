@@ -20,7 +20,9 @@ export default function Category({ products, type, order, page, category, conten
   return (
     <main id="categoryPage">
       <Head>
-        <title>{`${title} | Quesec Rides`}</title>
+        <title>{category ? `${category.title} - Quesec Rides` : `${title} | Quesec Rides`}</title>
+        {category && <meta name="description" key="description"
+          content={category.description?.trim() || `Explore ${category.title} at Quesec Rides. Compare models, specifications and prices online in India.`} />}
       </Head>
       <div className="category-intro">
         <Breadcrumb>
