@@ -3,6 +3,7 @@ import {trackActivity} from '../lib/meta-events';
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { money } from '../lib/catalog.mjs';
+import { productDescription } from '../lib/seo.mjs';
 import ProductGallery from './ProductGallery';
 import { Benefits, Offers, Specifications } from './ProductDetails';
 import { FAQ, Reviews } from './ProductFeedback';
@@ -39,9 +40,7 @@ function Product({ p, products, reviews, content }) {
   const collection=category?.title || p.category;
   const series=content.series?.find(s=>s.id===p.seriesId);
   const productTitle = [p.name, chosen?.name].filter(Boolean).join(' ');
-  const description = series?.metaDescription || (series
-    ? `Explore the ${series.name} range at Quesec Rides. Compare specifications, colours and prices online in India.`
-    : `Explore ${productTitle} at Quesec Rides. View specifications, pricing and availability online in India.`);
+  const description = productDescription(series, productTitle);
   const group=content.groups?.find(g=>g.ids.includes(p.id));
   const specs = series?.bullets ?? p.spec.split(/\s*[·•]\s*/).filter(Boolean);
   const rating = reviews.length

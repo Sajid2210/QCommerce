@@ -1,6 +1,6 @@
 import { imageWidths } from './image-widths.mjs';
 
-export function imageProps(src, width, height, sizes) {
+export function imageProps(src, width, height, sizes, widths = imageWidths) {
   const props = { src, width, height, decoding: 'async' };
   if (typeof src !== 'string') return props;
   const path = src.replace(/^https:\/\/(?:www\.)?quesecrides\.com\//i, '/');
@@ -10,7 +10,7 @@ export function imageProps(src, width, height, sizes) {
   return {
     ...props,
     sizes,
-    srcSet: imageWidths.map(w => imageUrl(w) + ' ' + w + 'w').join(', '),
-    src: imageUrl(imageWidths.find(w => w >= width) || imageWidths.at(-1)),
+    srcSet: widths.map(w => imageUrl(w) + ' ' + w + 'w').join(', '),
+    src: imageUrl(widths.find(w => w >= width) || widths.at(-1)),
   };
 }

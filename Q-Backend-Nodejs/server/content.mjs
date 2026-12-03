@@ -298,7 +298,7 @@ async function storeWebp(sql,bytes){
 export async function serveMedia(db,id,res){
   const [row]=await db.sql('SELECT mime,data FROM store_media WHERE id=?',[id]);
   if(!row)throw new RequestError(404,'Image unavailable.');
-  res.setHeader('Cache-Control','public, max-age=86400');
+  res.setHeader('Cache-Control','public, max-age=31536000, immutable');
   res.setHeader('Content-Type',row.mime);res.setHeader('X-Content-Type-Options','nosniff');
   res.end(Buffer.from(row.data,'base64'));
 }

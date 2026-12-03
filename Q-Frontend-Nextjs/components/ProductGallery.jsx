@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { photo } from '../lib/catalog.mjs';
+import { imageProps } from '../lib/image-props';
 
 export default function ProductGallery({ p }) {
   const [index, setIndex] = useState(0),
+    [viewerOpen, setViewerOpen] = useState(false),
     viewer = useRef(null),
     start = useRef(null),
     skipClick = useRef(false),
@@ -52,7 +54,6 @@ export default function ProductGallery({ p }) {
       start.current = null;
     },
   };
-  const image = (v) => <img src={v.src} alt="" draggable={false} style={v.style} />;
   return (
     <section className="pdp-stage" aria-label={p.name + ' image gallery'}>
       <button
@@ -61,10 +62,15 @@ export default function ProductGallery({ p }) {
         aria-label={'Enlarge ' + p.name + ' - ' + view.label}
         {...gestures}
         onClick={(e) => {
-          if (!skipClick.current || !e.detail) viewer.current.showModal();
+          if (!skipClick.current || !e.detail) {
+            viewer.current.showModal();
+            setViewerOpen(true);
+          }
         }}
       >
-        {image(view)}
+        <img {...imageProps(view.src, 750, 750, '(max-width:760px) 92vw, (max-width:1320px) 53vw, 700px')}
+          fetchPriority={index === 0 ? 'high' : undefined} alt={p.name + ' — ' + view.label}
+          draggable={false} style={view.style} />
       </button>
       <div className="pdp-gallery-nav" ref={thumbs} role="group" aria-label="Choose product image">
         {views.length > 1 &&
@@ -75,13 +81,15 @@ export default function ProductGallery({ p }) {
               onClick={() => select(i)}
               aria-label={'Show ' + v.label}
             >
-              <span>{image(v)}</span>
+              <span><img {...imageProps(v.src, 64, 64, '64px', [64, 96, 128, 256])}
+                loading="lazy" alt="" draggable={false} style={v.style} /></span>
             </button>
           ))}
       </div>
       <dialog
         id="productViewer"
         ref={viewer}
+        onClose={() => setViewerOpen(viewer.current.open)}
         aria-label={p.name + ' image gallery'}
         onKeyDown={(e) => {
           if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
@@ -91,9 +99,12 @@ export default function ProductGallery({ p }) {
         }}
       >
         <div id="viewerImage" role="img" aria-label={p.name + ', ' + view.label} {...gestures}>
-          {image(view)}
+          {viewerOpen && <img src={view.src} alt="" draggable={false} style={view.style} />}
         </div>
-        <button id="viewerClose" onClick={() => viewer.current.close()} aria-label="Close gallery">
+        <button id="viewerClose" onClick={() => {
+          viewer.current.close();
+          setViewerOpen(false);
+        }} aria-label="Close gallery">
           ×
         </button>
         {views.length > 1 && (
