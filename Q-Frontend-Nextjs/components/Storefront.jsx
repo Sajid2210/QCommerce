@@ -18,12 +18,12 @@ function readLocal(key, fallback) {
     return fallback;
   }
 }
-export function Storefront({ products, children, content, isProductPage }) {
+export function Storefront({ products, children, content, isProductPage, purchase, shelves }) {
   const categories=content?.categories||[];
   const { pathname } = useRouter();
   const isCheckout = pathname === '/checkout' || pathname.startsWith('/checkout/');
   const [saved, setSaved] = useState([]),
-    [cart, setCart] = useState(null),
+    [cart, setCart] = useState(purchase?.cart ?? null),
     [cartLoadError, setCartLoadError] = useState(''),
     [panel, show] = useState(''),
     [cartError, setError] = useState('');
@@ -39,7 +39,7 @@ export function Storefront({ products, children, content, isProductPage }) {
     sync();
     window.addEventListener('storage', sync);
     async function loadCart() {
-      let cart = await storeRequest('cart');
+      let cart = purchase?.cart ?? await storeRequest('cart');
       const legacy = readLocal('cart', {});
       if (Object.keys(legacy).length) {
         cart = await storeRequest('cart/import', { items: legacy });
@@ -79,12 +79,12 @@ export function Storefront({ products, children, content, isProductPage }) {
     try {
       await initializing.current;
       const tracking = trackingContext();
-      await storeRequest('cart/items', { id: p.id, delta: 1, color, tracking });
-      pixelEvent('AddToCart', itemData([{product:p, qty:1}],p.price), tracking?.id);
-      sessionStorage.removeItem('quesec.checkout');
-      const address = await storeRequest('address').catch(() => null);
-      const complete = ['name','phone','address','city','state','pin','email'].every(key => address?.[key]?.trim());
-      location.assign(complete ? '/checkout' : '/cart');
+      const {added,destination} = await storeRequest('cart/items', { id: p.id, delta: 1, color, tracking, buyNow:true });
+      if(added){
+        pixelEvent('AddToCart', itemData([{product:p, qty:1}],p.price), tracking?.id);
+        sessionStorage.removeItem('quesec.checkout');
+      }
+      location.assign(destination);
     } catch (e) {
       setError(e.message);
       show('error');
@@ -97,7 +97,7 @@ export function Storefront({ products, children, content, isProductPage }) {
     show('results');
   }
   return (
-    <Store.Provider value={{ products, content, saved, toggle, buy, browse, show, cart, setCart, cartLoadError }}>
+    <Store.Provider value={{ products, content, saved, toggle, buy, browse, show, cart, setCart, cartLoadError, purchase, shelves }}>
       <header className={'store-header' + (away ? ' is-away' : '')}>
         <div className="identity">
           <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>

@@ -123,7 +123,7 @@ export function Hero({ banners }) {
   );
 }
 export function Featured({ id, title, relatedTo }) {
-  const { products, browse } = useStore();
+  const { products, browse, shelves } = useStore();
   const [type, setType] = useState('All'),
     [index, setIndex] = useState(0),
     [mobile, setMobile] = useState(false);
@@ -135,16 +135,11 @@ export function Featured({ id, title, relatedTo }) {
     mq.addEventListener('change', change);
     return () => mq.removeEventListener('change', change);
   }, []);
-  const selected = products.filter(p=>p[id]);
+  const byId = new Map(products.map(p=>[p.id,p]));
+  const selected = (shelves?.[id] || []).map(key=>byId.get(key)).filter(Boolean);
   const filters = [...new Map(selected.map(p=>[p.categoryId,p])).values()];
   const activeCategory = filters.find(p=>p.categoryId===type);
-  const others = relatedTo ? products.filter((p) => p.id !== relatedTo.id) : [];
-  const list = relatedTo
-    ? [
-        ...others.filter((p) => p.category === relatedTo.category),
-        ...others.filter((p) => p.category !== relatedTo.category),
-      ].slice(0, 8)
-    : selected.filter((p) => type === 'All' || type === p.categoryId);
+  const list = selected.filter((p) => relatedTo || type === 'All' || type === p.categoryId);
   const visible = Math.min(list.length, mobile ? 1 : 2),
     paging = list.length > visible;
   function go(next, direction) {

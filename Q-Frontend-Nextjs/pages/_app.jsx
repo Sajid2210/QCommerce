@@ -32,7 +32,7 @@ export default function App({ Component, pageProps }) {
         }} />}
         <title>Quesec Rides</title>
       </Head>
-      <Storefront isProductPage={pageProps.productId != null} content={pageProps.content} products={pageProps.products || []}>
+      <Storefront key={['/cart','/checkout'].includes(router.pathname)?router.pathname:'store'} shelves={pageProps.shelves} purchase={pageProps.purchase} isProductPage={pageProps.productId != null} content={pageProps.content} products={pageProps.products || []}>
         {pageProps.unavailable ? (
           <main className="catalog">
             <h1>Store unavailable</h1>

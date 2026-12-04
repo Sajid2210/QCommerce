@@ -3,7 +3,13 @@ import { Hero, Featured, Categories } from '../components/HomeShelves';
 import { useStore } from '../components/Storefront';
 import HomeInfo from '../components/HomeInfo';
 import { storeProps } from '../lib/store-props';
-export const getServerSideProps = (context) => storeProps(context);
+import {homeShelf} from '../lib/shelves.mjs';
+export async function getServerSideProps(context) {
+  const result = await storeProps(context);
+  const {products} = result.props;
+  result.props.shelves = {featured:homeShelf(products,'featured'),bestSeller:homeShelf(products,'bestSeller')};
+  return result;
+}
 export default function Home({ content }) {
   const { show } = useStore();
   function openInfo(e) {

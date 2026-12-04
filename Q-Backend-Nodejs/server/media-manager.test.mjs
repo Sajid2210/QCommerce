@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sqlite,initialize} from './database.mjs';
 import {deleteImage,listImages} from './media-manager.mjs';
-import {upload} from './content.mjs';
+import {upload,setLogo,defaultLogos} from './content.mjs';
 
 test('image library includes legacy storefront photos even before the first database upload',async()=>{
   const db=await sqlite(':memory:');
@@ -26,9 +26,10 @@ test('image library includes legacy storefront photos even before the first data
     assert.equal(mixed.find(i=>i.url===image.url).source,'upload');
     const id=image.url.split('/').pop();
     const [row]=await db.sql('SELECT data FROM store_content WHERE id=1');
-    const content=JSON.parse(row.data);
-    content.logos={footerMobile:image.url};
-    await db.sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(content)]);
+    for(const slot of ['footerDesktop','footerMobile']){
+      assert.deepEqual(await setLogo(db,{slot,previous:defaultLogos[slot],url:image.url}),{url:image.url});
+    }
+    assert.equal((await listImages(db)).length,mixed.length);
     await assert.rejects(deleteImage(db,id,true),{status:409});
     await db.sql('UPDATE store_content SET data=? WHERE id=1',[row.data]);
     await deleteImage(db,id,true);

@@ -19,7 +19,8 @@ function products(list){return table(['Product','SKU','Variation','Category','Pr
 function orders(list){return table(['Order','Customer','Date','Status','Total',''],list.map(o=>'<tr><td>#'+safe(o.id.slice(0,8))+'</td><td>'+safe(o.shipping.name)+'</td><td>'+date(o.placed_at)+'</td><td><span class="pill">'+safe(o.status)+'</span></td><td>'+money(o.total)+'</td><td><button data-order="'+safe(o.id)+'">View</button></td></tr>'),'No orders to show. Storefront COD orders appear here.')}
 function box(title,side,body){return '<section class="box"><div class="bar"><h2>'+title+'</h2>'+side+'</div>'+body+'</section>'}
 function matches(...values){return values.join(' ').toLowerCase().includes(query.toLowerCase())}
-function listing(){return tab==='Products'?products(data.products.filter(p=>matches(p.name,p.category,p.sku))):orders(data.orders.filter(o=>matches(o.id,o.shipping.name,o.status)))}
+let showArchived=false;
+function listing(){return tab==='Products'?products(data.products.filter(p=>matches(p.name,p.category,p.sku))):orders(data.orders.filter(o=>o.archived===showArchived && matches(o.id,o.shipping.name,o.status)))}
 function draw(){
   const route=location.hash.match(/^#(products|categories|series|groups|banners|promos|blogs|coupons)(?:\/([\w-]+))?(?:\?product=(\d+))?$/);
   const userRoute=location.hash.match(/^#(admins|customers)$/);
@@ -64,15 +65,23 @@ function draw(){
   if(tab==='Coupons'){drawCoupons();return}
   if(['Products','Slider','Blogs','Users'].includes(tab)){drawManager();return}
   if(tab==='Overview'){
-    const metrics=[['Order value',money(data.orders.reduce((s,o)=>s+o.total,0))],['Orders',data.orders.length],['Products',data.products.length],['Units in stock',data.products.reduce((s,p)=>s+p.stock,0)]];
-    $('content').innerHTML='<div class="stats">'+metrics.map(([n,v])=>'<div class="stat"><small>'+n+'</small><b>'+v+'</b></div>').join('')+'</div>'+box('Latest orders','<button data-tab="Orders">All orders</button>',orders(data.orders.slice(0,5)))+box('Inventory','<button data-tab="Products">All products</button>',products([...data.products].sort((a,b)=>a.stock-b.stock).slice(0,5)));
-  }else $('content').innerHTML=box(tab==='Products'?'Product catalog':'All orders','<input id="search" type="search" aria-label="Search" placeholder="Search '+tab.toLowerCase()+'" value="'+safe(query)+'">','<div id="list">'+listing()+'</div>');
+    const active=data.orders.filter(o=>!o.archived);
+    const metrics=[['Order value',money(active.reduce((s,o)=>s+o.total,0))],['Orders',active.length],['Products',data.products.length],['Units in stock',data.products.reduce((s,p)=>s+p.stock,0)]];
+    $('content').innerHTML='<div class="stats">'+metrics.map(([n,v])=>'<div class="stat"><small>'+n+'</small><b>'+v+'</b></div>').join('')+'</div>'+box('Latest orders','<button data-tab="Orders">All orders</button>',orders(active.slice(0,5)))+box('Inventory','<button data-tab="Products">All products</button>',products([...data.products].sort((a,b)=>a.stock-b.stock).slice(0,5)));
+  }else {
+    $('content').innerHTML=box(showArchived?'Archived orders':'Active orders','<div class="actions"><button id="orderView">'+(showArchived?'View active orders':'View archive')+'</button><input id="search" type="search" aria-label="Search orders" placeholder="Search orders" value="'+safe(query)+'"></div>','<div id="list">'+listing()+'</div>');
+    $('orderView').onclick=()=>{showArchived=!showArchived;query='';draw()};
+  }
 }
 function open(title,body){$('dialogTitle').textContent=title;$('details').innerHTML=body+'<p class="error" id="formError" role="alert"></p>';if(!$('dialog').open)$('dialog').showModal()}
 function order(o){
-  const next=steps.includes(o.status)?steps[steps.indexOf(o.status)+1]:null;
+  const next=!o.archived && steps.includes(o.status)?steps[steps.indexOf(o.status)+1]:null;
   open('Order #'+o.id.slice(0,8),'<p class="hint">'+safe(o.id)+'</p><p><span class="pill">'+safe(o.status)+'</span> · '+date(o.placed_at)+'</p><h3>Delivery</h3><p>'+safe(o.shipping.name)+'<br>'+safe(o.shipping.address)+'<br>PIN '+safe(o.shipping.pin)+'</p>'+o.items.map(i=>'<div class="row"><span>'+safe(i.name)+' × '+i.quantity+'</span><b>'+money(i.unitPrice*i.quantity)+'</b></div>').join('')+(o.shipping.paidPaise!=null?'<div class="row"><b>'+safe(o.shipping.method)+' · Paid</b><b>'+money(o.shipping.paidPaise/100)+'</b></div>':'')+'<div class="row"><b>Due on delivery</b><b>'+money(o.shipping.duePaise!=null?o.shipping.duePaise/100:o.total)+'</b></div>'+(next?'<button class="primary" id="advance">Mark as '+next.toLowerCase()+'</button>':''));
-  if(['Placed','Packed'].includes(o.status)){
+  const archive=document.createElement('button');
+  archive.textContent=o.archived?'Restore order':'Archive order';
+  archive.onclick=()=>update('archive-order',{id:o.id,archived:!o.archived});
+  $('details').append(archive);
+  if(!o.archived && ['Placed','Packed'].includes(o.status)){
     const cancel=document.createElement('button');
     cancel.textContent='Record cancellation';
     $('details').append(cancel);
@@ -86,8 +95,8 @@ function order(o){
   if(next)$('advance').onclick=()=>update('fulfill',{id:o.id,status:next});
 }
 async function update(path,body){
-  const button=$('details').querySelector('button');button.disabled=true;
-  try{await api(path,body);$('dialog').close();await refresh()}catch(e){($('dialog').open?$('formError'):$('notice')).textContent=e.message}finally{button.disabled=false}
+  const buttons=$('details').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+  try{await api(path,body);$('dialog').close();await refresh()}catch(e){($('dialog').open?$('formError'):$('notice')).textContent=e.message}finally{buttons.forEach(b=>b.disabled=false)}
 }
 $('login').onsubmit=async e=>{e.preventDefault();const form=e.target,button=form.querySelector('button[type=submit]');button.disabled=true;try{token=(await api('login',Object.fromEntries(new FormData(form)))).token;sessionStorage.setItem('qcentral.session',token);form.reset();$('loginError').textContent='';await refresh()}catch(err){$('loginError').textContent=err.message}finally{button.disabled=false}};
 $('out').onclick=async()=>{try{await api('logout',{});signout()}catch(e){$('notice').textContent=e.message}};

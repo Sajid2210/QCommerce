@@ -1,5 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
+import {readFile,stat} from 'node:fs/promises';
 import {RequestError} from './commerce.mjs';
 
 import {catalogCollections,saveCollection,saveIdentity} from './catalog-management.mjs';
@@ -8,7 +8,7 @@ const seed=JSON.parse(await readFile(new URL('./home-seed.json',import.meta.url)
 const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const check=(ok,message)=>{if(!ok)throw new RequestError(400,message)};
 const text=(s,max=180)=>typeof s==='string' && s.trim() && s.length<=max;
-const media=s=>typeof s==='string' && /^\/(?:media\/[\w.-]+|api\/media\/[a-f0-9]{64})$/.test(s);
+const media=s=>typeof s==='string' && /^\/(?:media\/[\w.-]+|payments\/[\w-]+\.(?:jpg|jpeg|png|webp|svg)|api\/media\/[a-f0-9]{64})$/.test(s);
 const link=s=>typeof s==='string' && !/[\\\s\x00-\x1f]/.test(s) && (/^\/(?!\/)/.test(s)||/^https?:\/\/[^/]+/i.test(s));
 const reserved=new Set(['search','catalog','cart','checkout','api','media','blog','blogs','payments','admin','central','mountain-bikes','city-bikes','electric-bikes','dirt-bikes','road-bikes']);
 export function categoryPath(c,categories){
@@ -48,7 +48,7 @@ export const defaultLogos={
   footerDesktop:'/media/quesec-logo-footer.png',
   footerMobile:'/media/quesec-logo-footer.png'
 };
-export function setLogo(db,{slot,previous,data}){
+export function setLogo(db,{slot,previous,data,url}){
   check(Object.hasOwn(defaultLogos,slot),'Choose a logo position.');
   return db.transaction(async sql=>{
     await sql('UPDATE store_content SET id=id WHERE id=1');
@@ -56,7 +56,14 @@ export function setLogo(db,{slot,previous,data}){
     const content=JSON.parse(row.data);
     const logos={...defaultLogos,...content.logos};
     if(logos[slot]!==previous)throw new RequestError(409,'This logo changed. Refresh before editing.');
-    logos[slot]=data===null?null:(await upload({sql},{data})).url;
+    if(url!==undefined){
+      check(media(url),'Choose a store image.');
+      const exists=url.startsWith('/api/media/')
+        ? (await sql('SELECT id FROM store_media WHERE id=?',[url.slice(11)])).length
+        : /^\/(?:media|payments)\/[\w-]+\.(?:jpe?g|png|webp|svg)$/i.test(url) && await stat(new URL('../../Q-Frontend-Nextjs/public'+url,import.meta.url)).then(file=>file.isFile(),()=>false);
+      check(exists,'Image was removed. Choose another image.');
+      logos[slot]=url;
+    }else logos[slot]=data===null?null:(await upload({sql},{data})).url;
     await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify({...content,logos})]);
     return {url:logos[slot]};
   });

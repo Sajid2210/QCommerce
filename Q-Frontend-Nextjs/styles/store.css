@@ -170,7 +170,7 @@ body:has(#shopMenu[open]){overflow:hidden}
 .feature-card.is-preview{opacity:.3;transform:scale(.93);pointer-events:none}
 .feature-badge{position:absolute;top:0;right:0;padding:3px 12px;color:var(--text-inverse);background:var(--brand-carbon);border-radius:0 0 0 8px;font:600 .875rem var(--font-display);text-transform:uppercase}
 .feature-copy{padding:27px 20px 0}
-.feature-copy h3{font:700 1rem/1.44 var(--font-ui);margin:0}
+.feature-copy .product-card-title{font:700 1rem/1.44 var(--font-ui);margin:0}
 .feature-copy p{font:var(--type-body-small);color:var(--text-muted);margin:3px 0 0}
 .feature-image{position:relative;display:grid;align-items:center;min-height:180px;aspect-ratio:1.55}
 .feature-image>a{display:block;margin:0 4px}
@@ -324,6 +324,8 @@ body:has(#shopMenu[open]){overflow:hidden}
 
 :is(#grid,#categoryGrid){grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))}
 :is(#grid,#categoryGrid) .feature-bottom{margin-top:auto}
+#categoryGrid .feature-image>a{position:absolute;inset:0}
+#categoryGrid .product-photo{height:100%;object-fit:contain}
 
 #categoryPagination:not([hidden]){display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:28px}
 #categoryPagination[hidden]{display:none}
@@ -499,41 +501,6 @@ html:has(#allOffers[open]){overflow:hidden}
 
   #productSpecs:not([hidden]){grid-template-columns:1fr;padding:18px;gap:16px}
 }
-.pdp-reviews{scroll-margin-top:100px}
-.review-panel{background:var(--bg-surface);border:1px solid var(--border-default);border-radius:10px;padding:clamp(16px,3vw,28px)}
-.reviews-more{margin-top:20px;min-height:44px;padding:8px 18px;border:1px solid var(--border-default);border-radius:6px;font:var(--type-button)}
-.reviews-more:hover{border-color:var(--action-primary);color:var(--action-primary)}
-.rating-row{display:flex;align-items:center;gap:8px;min-width:0}
-.star-picker{position:relative;display:inline-block;width:205px;max-width:100%;min-width:0}
-.star-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;height:44px;text-align:center}
-.star-track span{font:32px/1 Arial,sans-serif;background:linear-gradient(to right,var(--action-primary) var(--filled,0%),var(--border-default) var(--filled,0%));background-clip:text;color:transparent}
-.review-editor .star-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:pan-y;margin:0}
-.star-picker:focus-within{outline:2px solid var(--action-primary);outline-offset:2px;border-radius:5px}
-.rating-value{white-space:nowrap;font:var(--type-label);min-width:5ch}
-.review-editor summary{width:fit-content;padding:10px 0;font:var(--type-button);color:var(--action-primary);cursor:pointer}
-.review-editor form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:640px;margin:14px 0}
-.review-editor label{display:grid;gap:6px;font:var(--type-label)}
-.review-editor label:nth-of-type(n+3){grid-column:1/-1}
-.review-editor :is(input,select,textarea){width:100%;min-width:0;border:1px solid var(--border-default);border-radius:6px;padding:10px;font:inherit;color:inherit;background:var(--bg-surface)}
-.review-editor textarea{resize:vertical}
-.review-editor button{justify-self:start}
-.review-editor [role=status]{align-self:center;margin:0}
-.customer-review{padding-top:20px;margin-top:20px;border-top:1px solid var(--border-default);overflow-wrap:anywhere}
-.customer-review h3,.customer-review p{margin:6px 0}
-.customer-review p{white-space:pre-line}
-.customer-review small{color:var(--text-muted)}
-.review-score{display:flex;align-items:center;gap:8px;font:var(--type-label)}
-.review-stars{display:inline-block;font:20px/1.3 Arial,sans-serif;background:linear-gradient(to right,var(--action-primary) var(--filled),var(--border-default) var(--filled));background-clip:text;color:transparent}
-@media(max-width:600px){.review-editor form{grid-template-columns:minmax(0,1fr)}}
-.faq-card{background:var(--bg-surface);border:1px solid var(--border-default);border-radius:10px;padding-inline:clamp(16px,3vw,24px)}
-.faq-card details{border-top:1px solid var(--border-default)}
-.faq-card summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding-block:8px;font:var(--type-button);list-style:none}
-.faq-card summary::-webkit-details-marker{display:none}
-.faq-card summary::after{content:"";flex:none;width:7px;height:7px;margin-inline-end:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.faq-card details[open] summary::after{transform:rotate(225deg)}
-.faq-card details p{margin:0;padding:0 24px 12px 0;color:var(--text-muted)}
-.faq-action{display:flex;justify-content:center;padding:8px 0}
-.faq-action button{color:var(--action-primary);min-height:44px}
 #related{padding-block:0 16px}
 .pdp > :is(.contact-section,.why-quesec){padding:0}
 #questionDialog{width:min(28rem,calc(100% - 32px));max-height:85dvh;margin:auto;padding:0;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-surface);color:var(--brand-ink);overflow:auto;overscroll-behavior:contain}

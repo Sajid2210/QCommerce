@@ -1,3 +1,4 @@
+import styles from '../styles/ProductFeedback.module.css';
 import { useRef, useState } from 'react';
 import { money, storeRequest } from '../lib/catalog.mjs';
 
@@ -50,10 +51,10 @@ export function Reviews({ p, reviews }) {
     }
   }
   return (
-    <section className="pdp-reviews" id="customerReviews">
+    <section className={styles.pdpReviews} id="customerReviews">
       <h2>Customer Reviews</h2>
-      <div className="review-panel">
-        <details className="review-editor">
+      <div className={styles.reviewPanel}>
+        <details className={styles.reviewEditor}>
           <summary>Write a review</summary>
           <form onSubmit={send}>
             <label>
@@ -62,9 +63,9 @@ export function Reviews({ p, reviews }) {
             </label>
             <label>
               Rating
-              <span className="rating-row">
-                <span className="star-picker">
-                  <span className="star-track" aria-hidden="true">
+              <span className={styles.ratingRow}>
+                <span className={styles.starPicker}>
+                  <span className={styles.starTrack} aria-hidden="true">
                     {[0, 1, 2, 3, 4].map((i) => (
                       <span
                         key={i}
@@ -120,10 +121,10 @@ export function Reviews({ p, reviews }) {
           </form>
         </details>
         {reviews.slice(0, limit).map((r, i) => (
-          <article key={r.id || i} className="customer-review">
-            <div className="review-score">
+          <article key={r.id || i} className={styles.customerReview}>
+            <div className={styles.reviewScore}>
               <span
-                className="review-stars"
+                className={styles.reviewStars}
                 style={{ '--filled': r.half_stars * 10 + '%' }}
                 aria-hidden="true"
               >
@@ -140,7 +141,7 @@ export function Reviews({ p, reviews }) {
           </article>
         ))}
         {limit < reviews.length && (
-          <button className="reviews-more" onClick={() => setLimit(limit + 5)}>
+          <button className={styles.reviewsMore} onClick={() => setLimit(limit + 5)}>
             View More
           </button>
         )}
@@ -174,8 +175,8 @@ export function FAQ({ p, specs, collection, series }) {
   return (
     <section className="pdp-faq">
       <h2>Frequently Asked Questions</h2>
-      <div className="faq-card">
-        <div className="faq-action">
+      <div className={styles.faqCard}>
+        <div className={styles.faqAction}>
           <button
             onClick={() => {
               setSent(false);

@@ -195,6 +195,14 @@ function editor(kind,record){
     images.ondrop=e=>{e.preventDefault();const target=e.target.closest('[data-position]');if(target && from!=null)move(from,Number(target.dataset.position));from=null};
     box.onclick=e=>{
       const d=e.target.closest('button')?.dataset;if(!d)return;
+      if(d.library!==undefined){
+        chooseStoreImage(({url})=>{
+          if(entry.multiple && entry.list.some(v=>(v.src||v)===url))return;
+          entry.list=entry.multiple?[...entry.list,url]:[url];
+          entry.changed=true;form.dataset.dirty='true';renderImages(box,entry);
+        });
+        return;
+      }
       const i=Number(d.up??d.down??d.drop);
       move(i,d.drop!=null?null:d.up!=null?i-1:i+1);
     };
@@ -202,6 +210,9 @@ function editor(kind,record){
   let pending=0;
   for(const box of form.querySelectorAll('[data-media]')){
     const entry=mediaFields[box.dataset.media];renderImages(box,entry);
+    const picker=document.createElement('button');
+    picker.type='button';picker.dataset.library='';picker.textContent='Choose from store images';
+    box.querySelector('.gallery-upload').after(picker);
     box.querySelector('input').onchange=async e=>{
       pending++;const input=e.target;input.disabled=true;
       try{

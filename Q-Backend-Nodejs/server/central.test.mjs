@@ -38,6 +38,14 @@ test('two independent database connections share the catalog and fulfillment que
   const data=await get();assert.equal(data.products[0].stock,3);
   assert.equal(data.orders[0].total,11990);assert.equal(data.orders[0].id,receipt.id);assert.equal(data.orders[0].shipping.name,'Test');
   assert.equal((await call('/admin/product',edit,token)).statusCode,409);
+  for(const archived of [true,true,false]){
+    assert.equal((await call('/admin/archive-order',{id:receipt.id,archived},token)).statusCode,200);
+    const snapshot=await get();
+    assert.equal(snapshot.orders[0].archived,archived);
+    assert.equal(snapshot.products[0].stock,3);
+    assert.equal((await store.history(cart))[0].status,'Placed');
+    if(archived)assert.equal((await call('/admin/fulfill',{id:receipt.id,status:'Packed'},token)).statusCode,409);
+  }
   assert.equal((await call('/admin/fulfill',{id:receipt.id,status:'Delivered'},token)).statusCode,409);
   for(const status of ['Packed','Shipped','Delivered']){
    assert.equal((await call('/admin/fulfill',{id:receipt.id,status},token)).statusCode,200);

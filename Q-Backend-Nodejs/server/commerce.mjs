@@ -29,6 +29,10 @@ async function readAddress(sql, cart){
   const [row]=await sql('SELECT data FROM delivery_addresses WHERE cart=?',[cart]);
   return row ? JSON.parse(row.data) : null;
 }
+async function buyDestination(sql,cart){
+  const address=await readAddress(sql,cart);
+  return ['name','phone','address','city','state','pin','email'].every(key=>address?.[key]?.trim())?'/checkout':'/cart';
+}
 function deliveryAddress(body){
   const result={};
   for(const [key,limit] of Object.entries({phone:20,name:100,email:254,address:500,pin:6,city:100,state:100})){
@@ -181,6 +185,14 @@ export function commerce(db,deliver,gateway=gateways) {
       return (await sql('SELECT data,price,stock FROM products ORDER BY id')).map(row=>presentProduct(row,categories,series));
     })},
     offers(id){return db.transaction(async sql=>cartOffers(sql,await orderRows(sql,id)))},
+    purchaseSummary(id,checkout,token){return db.transaction(async sql=>{
+      await lock(sql,id);
+      const rows=await orderRows(sql,id);
+      const cart=Object.fromEntries(rows.map(r=>[r.color?r.id+'~'+r.color:r.id,r.quantity]));
+      const {coupons}=rows.length?await cartOffers(sql,rows):{coupons:[]};
+      if(!checkout)return {cart,coupons};
+      return {cart,coupons,address:await readAddress(sql,id),email:(await customers.read(sql,id,token))?.email||null};
+    })},
     cart:id=>cartItems(db.sql,id),
     async addQuestion(body){
       const {product,requestKey,name,phone,question}=body??{};
@@ -243,21 +255,25 @@ export function commerce(db,deliver,gateway=gateways) {
         return cartItems(sql,cart);
       });
     },
-    change(cart,id,delta,color='',meta=null){
+    change(cart,id,delta,color='',meta=null,buyNow=false){
       if(!Number.isSafeInteger(id)||![1,-1].includes(delta))reject(400,'Invalid cart adjustment.');
       return db.transaction(async sql=>{
         await lock(sql,cart);
         const [p]=await sql('SELECT stock,data,price FROM products WHERE id=?',[id]);
         if(!p)reject(404,'Product unavailable.');
-        if(delta>0 && color !== '' && !JSON.parse(p.data).colors?.some(option=>option.key===color))reject(400,'Unknown colour.');
+        const product=JSON.parse(p.data);
+        if(delta>0 && color !== '' && !product.colors?.some(option=>option.key===color))reject(400,'Unknown colour.');
         const key=color ? id+'~'+color : id;
         const items=await cartItems(sql,cart);
+        const legacyDefault=items[id] && color===product.colors?.[0]?.key;
+        if(buyNow && (items[key] || legacyDefault))return {added:false,destination:await buyDestination(sql,cart)};
         const total=Object.entries(items).reduce((sum,[k,n])=>sum+(Number(k.split('~')[0])===id?n:0),0);
         const quantity=Math.max(0,(items[key]??0)+delta);
         if(delta>0 && (total+delta>p.stock||quantity>99))reject(409,'Available quantity exceeded.');
         if(quantity)await sql('INSERT INTO cart_lines(cart,product,color,quantity) VALUES(?,?,?,?) ON CONFLICT(cart,product,color) DO UPDATE SET quantity=excluded.quantity',[cart,id,color,quantity]);
         else await sql('DELETE FROM cart_lines WHERE cart=? AND product=? AND color=?',[cart,id,color]);
-        if(delta>0)await queueMetaEvent(sql,meta,'AddToCart',[{id,category:JSON.parse(p.data).categoryId,unitPrice:p.price,quantity:1}],p.price);
+        if(delta>0)await queueMetaEvent(sql,meta,'AddToCart',[{id,category:product.categoryId,unitPrice:p.price,quantity:1}],p.price);
+        if(buyNow)return {added:true,destination:await buyDestination(sql,cart)};
         return cartItems(sql,cart);
       });
     },

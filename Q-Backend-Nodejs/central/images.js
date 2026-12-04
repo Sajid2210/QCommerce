@@ -1,4 +1,36 @@
 let imageView='uploads';
+
+async function chooseStoreImage(onSelect, accepts = () => true) {
+  const dialog=document.createElement('dialog');
+  dialog.className='image-picker';
+  dialog.setAttribute('aria-label','Choose a store image');
+  dialog.innerHTML='<header><b>Choose a store image</b><button type="button">Close</button></header>'+
+    '<label>Find an image<input type="search" placeholder="File name or where it is used"></label>'+
+    '<p role="status">Loading images.</p><div class="media-grid"></div>';
+  document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.querySelector('header button').onclick=()=>dialog.close();
+  dialog.showModal();
+  const status=dialog.querySelector('[role=status]'),grid=dialog.querySelector('.media-grid'),search=dialog.querySelector('input');
+  try {
+    const images=(await api('images')).filter(accepts);
+    if(!dialog.open)return;
+    function render(){
+      const query=search.value.trim().toLowerCase();
+      const matches=images.filter(item=>[item.name,item.url,...item.uses].join(' ').toLowerCase().includes(query));
+      status.textContent=matches.length===1?'1 image':matches.length+' images';
+      grid.replaceChildren(...matches.map(item=>{
+        const choice=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
+        choice.type='button';img.loading='lazy';img.src=item.url;img.alt='';
+        label.textContent=item.uses.join(', ') || item.name;
+        choice.append(img,label);
+        choice.onclick=()=>{dialog.close();onSelect(item)};
+        return choice;
+      }));
+    }
+    search.oninput=render;render();
+  }catch(error){status.textContent=error.message}
+}
 async function drawImages(){
   $('content').innerHTML=box('Store images','<div class="actions"><label>Show <select id="imageView"><option value="uploads">Database uploads</option><option value="unused">Unused database uploads</option><option value="all">All images</option></select></label><span id="imageCount"></span></div>','<div id="mediaGrid" class="media-grid" aria-live="polite">Loading images…</div>');
   const grid=$('mediaGrid'),count=$('imageCount');
@@ -47,11 +79,12 @@ function drawLogos(){
         '<div class="logo-preview">'+(url?'<img src="'+safe(url)+'" alt="'+section+' '+device+' logo">':'<span>No logo</span>')+'</div>'+
         '<div class="logo-controls"><input type="file" hidden accept="image/*,.tif,.tiff,.avif">'+
         '<button type="button" data-choose>'+ (url?'Replace logo':'Add logo')+'</button>'+
+        '<button type="button" data-library>Choose from store images</button>'+
         (url?'<button type="button" data-remove-logo>Remove</button>':'')+'</div></article>';
     }).join('')+'</div>')).join('');
   for(const card of panel.querySelectorAll('[data-slot]')){
     const slot=card.dataset.slot,previous=data.logos[slot],input=card.querySelector('input');
-    async function save(file){
+    async function save(file,url){
       const buttons=card.querySelectorAll('button');
       buttons.forEach(b=>b.disabled=true);
       try{
@@ -65,13 +98,14 @@ function drawLogos(){
             reader.readAsDataURL(file);
           });
         }
-        const result=await api('logos',{slot,previous,data:encoded});
+        const result=await api('logos',url?{slot,previous,url}:{slot,previous,data:encoded});
         data.logos[slot]=result.url;
-        if(tab==='Logos'){drawLogos();$('notice').textContent=file?'Logo updated.':'Logo removed.'}
+        if(tab==='Logos'){drawLogos();$('notice').textContent=file||url?'Logo updated.':'Logo removed.'}
       }catch(error){$('notice').textContent=error.message}
       finally{input.value='';buttons.forEach(b=>b.disabled=false)}
     }
     card.querySelector('[data-choose]').onclick=()=>input.click();
+    card.querySelector('[data-library]').onclick=()=>chooseStoreImage(item=>save(null,item.url));
     input.onchange=()=>{if(input.files[0])save(input.files[0])};
     const remove=card.querySelector('[data-remove-logo]');
     if(remove)remove.onclick=()=>{if(confirm('Remove this logo from this position?'))save(null)};

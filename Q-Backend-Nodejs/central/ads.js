@@ -18,7 +18,7 @@ async function drawAds() {
     const stageCard = ([id,label]) => '<fieldset class="funnel-stage" data-stage="'+id+'"><legend><label><input type="checkbox" name="enabled" '+(id==='discover'?'checked':'')+'> '+label+'</label></legend><div class="stage-fields">'+
       '<label>Ad text<textarea name="message" maxlength="1500" rows="3"></textarea></label><label>Daily budget (INR)<input type="number" name="budget" min="1" step="1"></label>'+
       '<label>Photos or videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4"></label><p>Up to 10 files, 32 MB each. Each file creates a separate ad sharing this stage budget.</p>'+
-      '<div class="stage-media"></div></div></fieldset>';
+      '<button type="button" data-store-image>Choose from store images</button><div class="stage-media"></div></div></fieldset>';
     panel.innerHTML = box('Sales campaign','<button class="primary" id="createCampaign" type="submit" form="metaAdForm">Create paused ad</button>',
       '<form id="metaAdForm" class="review-form ads-form"><div class="ads-fields"><label>Campaign type<select name="mode">'+option('single','Single ad stage')+option('funnel','Create funnel')+'</select></label>'+
       '<label>Product or category<select required name="target"><option value="">Choose a destination</option>'+targets.map(t=>option(t.key,(t.key.startsWith('product:')?'Product · ':'Category · ')+t.name)).join('')+'</select></label>'+
@@ -179,6 +179,12 @@ async function drawAds() {
     };
     for (const card of cards) {
       const list=files[card.dataset.stage];
+      card.querySelector('[data-store-image]').onclick=()=>chooseStoreImage(item=>{
+        const status=form.querySelector('.campaign-status');
+        if(list.length>=10){status.textContent='Choose up to ten files.';return}
+        if(!list.some(m=>m.url===item.url))list.push({url:item.url,file:{name:item.name,type:item.mime},stored:true});
+        status.textContent='';mediaList(card);render();
+      },item=>['image/jpeg','image/png','image/webp'].includes(item.mime));
       card.querySelector('[type=file]').onchange=e=>{
         const added=[...e.target.files];e.target.value='';
         const status=form.querySelector('.campaign-status');
@@ -219,7 +225,13 @@ async function drawAds() {
           for(const item of files[id]){
             if(!item.asset){
               status.textContent='Uploading '+item.file.name+'…';
-              const response=await fetch('/admin/ad-media',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':item.file.type},body:item.file});
+              let body=item.file;
+              if(item.stored){
+                const source=await fetch(item.url);
+                if(!source.ok)throw Error('Store image unavailable. Choose another image.');
+                body=await source.blob();
+              }
+              const response=await fetch('/admin/ad-media',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':item.file.type},body});
               if (!response.ok) {const err=await response.json().catch(()=>({}));throw Error(err.message || 'Upload failed (HTTP '+response.status+').');}
               item.asset=await response.json();
             }

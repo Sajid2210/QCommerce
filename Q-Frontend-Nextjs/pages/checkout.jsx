@@ -1,6 +1,6 @@
 import {checkoutAttribution} from '../lib/meta-events';
 import { useEffect, useRef, useState } from 'react';
-import { storeProps } from '../lib/store-props';
+import { purchaseProps } from '../lib/store-props';
 import { money, storeRequest } from '../lib/catalog.mjs';
 import { PurchaseLayout, PurchaseStatus, OrderSummary, usePurchase } from '../components/Purchase';
 import PaymentOptions from '../components/PaymentOptions';
@@ -13,7 +13,7 @@ export function getServerSideProps(context) {
   if (typeof receipt === 'string' && /^[a-f0-9-]{36}$/.test(receipt)) {
     return { redirect: { destination: '/checkout/success?receipt=' + receipt, permanent: false } };
   }
-  return storeProps(context);
+  return purchaseProps(context,'checkout');
 }
 
 function showReceipt(id) {
@@ -23,11 +23,11 @@ function showReceipt(id) {
   location.replace('/checkout/success?receipt=' + encodeURIComponent(id));
 }
 
-export default function Checkout() {
+export default function Checkout({purchase: initial}) {
   const purchase = usePurchase();
-  const [account,setAccount]=useState(null);
-  const [address, setAddress] = useState(undefined),
-    [editing, setEditing] = useState(false),
+  const [account,setAccount]=useState(initial?.email || null);
+  const [address, setAddress] = useState(initial?.address),
+    [editing, setEditing] = useState(!!initial?.email && !!initial.address && initial.address.email!==initial.email),
     [loadError, setLoadError] = useState('');
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -42,7 +42,7 @@ export default function Checkout() {
   const total=purchase.subtotal-(purchase.coupon?.discount||0);
   const checkoutTracked = useRef(false);
   useEffect(() => {
-    if (checkoutTracked.current || !purchase.ready || purchase.error || !purchase.items.length ||
+    if (checkoutTracked.current || !purchase.couponReady || purchase.error || !purchase.items.length ||
         new URLSearchParams(location.search).has('payment') || sessionStorage.getItem('quesec.pendingPayment')) return;
     checkoutTracked.current = true;
     trackActivity('InitiateCheckout', {...itemData(purchase.items,total),
@@ -83,7 +83,7 @@ export default function Checkout() {
   },[attempt,refreshCheck]);
   const hasItems = purchase.items.length > 0;
   useEffect(() => {
-    if (!hasItems) return;
+    if (initial || !hasItems) return;
     let active = true;
     Promise.all([storeRequest('address'),storeRequest('customer')])
       .then(([a,customer]) => {
@@ -99,7 +99,7 @@ export default function Checkout() {
     return () => {
       active = false;
     };
-  }, [hasItems]);
+  }, [hasItems,initial]);
   function endEdit(saved) {
     setAddress(saved);
     setEditing(false);
@@ -107,7 +107,7 @@ export default function Checkout() {
     requestAnimationFrame(() => editButton.current?.focus());
   }
   async function placeOrder() {
-    if ((account && account!==address?.email) || lock.current || !purchase.ready || !address) return;
+    if ((account && account!==address?.email) || lock.current || !purchase.ready || !purchase.couponReady || !address) return;
     lock.current = true;
     setBusy(true);
     setError('');
@@ -196,7 +196,7 @@ export default function Checkout() {
             <OrderSummary purchase={purchase} showItems>
               {payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
               <p className="checkout-consent">By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-              <button className="primary wide" disabled={busy} onClick={placeOrder}>
+              <button className="primary wide" disabled={busy || !purchase.couponReady} onClick={placeOrder}>
                 {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
               </button>
               <p id="orderError" role="alert">

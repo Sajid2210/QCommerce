@@ -99,7 +99,7 @@ export async function centralHandler(db,origin,onCreate){
       let body={};
       if(req.method==='POST' && path!=='/admin/ad-media'){
         if(req.headers.origin!==origin || req.headers['content-type']?.split(';')[0]!=='application/json')bad(403,'Invalid request origin.');
-        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(['/admin/ads','/admin/reviews'].includes(path)?32000:path==='/admin/workbook-read'?11000000:path==='/admin/upload'?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(['/admin/ads','/admin/reviews'].includes(path)?32000:path==='/admin/workbook-read'?11000000:['/admin/upload','/admin/logos'].includes(path)?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
         try{body=JSON.parse(raw)}catch{bad(400,'Invalid JSON.')}
         if(!body || typeof body!=='object')bad(400,'Invalid request.');
       }
@@ -142,9 +142,9 @@ export async function centralHandler(db,origin,onCreate){
           result={ok:true};
         } else if(req.method==='GET' && path==='/admin/data'){
           const {content,products}=await shop.storefront(true);
-          const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase ORDER BY p.placed_at DESC,p.id DESC");
+          const rows=await db.sql("SELECT co.customer,p.id,p.placed_at,p.total,p.shipping,p.items,a.purchase AS archived,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN customer_orders co ON co.purchase=p.id LEFT JOIN fulfillment f ON p.id=f.purchase LEFT JOIN archived_orders a ON a.purchase=p.id ORDER BY p.placed_at DESC,p.id DESC");
           const coupons=await db.sql('SELECT code,product_id,category_id,kind,amount,starts_at,ends_at FROM cart_coupons ORDER BY code');
-          const orders=rows.map(r=>({...r,shipping:JSON.parse(r.shipping),items:JSON.parse(r.items)}));
+          const orders=rows.map(r=>({...r,archived:!!r.archived,shipping:JSON.parse(r.shipping),items:JSON.parse(r.items)}));
           const firstNames=new Map();
           // Orders are newest first. Keep the name from the customer's first checkout.
           for(const order of orders){
@@ -196,11 +196,21 @@ export async function centralHandler(db,origin,onCreate){
             if(!rows.length)bad(409,'This product changed. Refresh before editing.');
           });
           result={ok:true};
+        }else if(req.method==='POST' && path==='/admin/archive-order'){
+          const {id,archived}=body;
+          if(typeof id!=='string' || typeof archived!=='boolean')bad(400,'Choose an order to archive or restore.');
+          await db.transaction(async sql=>{
+            if(!(await sql('UPDATE purchases SET id=id WHERE id=? RETURNING id',[id])).length)bad(404,'Order missing.');
+            if(archived)await sql('INSERT INTO archived_orders(purchase) VALUES(?) ON CONFLICT(purchase) DO NOTHING',[id]);
+            else await sql('DELETE FROM archived_orders WHERE purchase=?',[id]);
+          });
+          result={ok:true};
         }else if(req.method==='POST' && path==='/admin/fulfill'){
           const {id,status}=body,idx=steps.indexOf(status);
           if((idx<1 && status!=='Cancelled') || typeof id!=='string')bad(400,'Invalid fulfillment update.');
           await db.transaction(async sql=>{
             const rows=await sql('UPDATE purchases SET id=id WHERE id=? RETURNING id,items,shipping',[id]);if(!rows.length)bad(404,'Order missing.');
+            if((await sql('SELECT purchase FROM archived_orders WHERE purchase=?',[id])).length)bad(409,'Restore this archived order before updating fulfillment.');
             const [f]=await sql('SELECT status FROM fulfillment WHERE purchase=?',[id]);
             const previous=f?.status??'Placed';
             if(status==='Cancelled'){

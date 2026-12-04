@@ -1,4 +1,5 @@
 import { storeProps } from './store-props';
+import { relatedShelf } from './shelves.mjs';
 export async function productProps(context) {
   const result = await storeProps(context);
   if (result.props.unavailable) return result;
@@ -10,5 +11,5 @@ export async function productProps(context) {
     cache: 'no-store',
   });
   if (!response.ok) throw Error('Unable to load product reviews');
-  return { props: { ...result.props, productId: product.id, reviews: await response.json() } };
+  return { props: { ...result.props, productId: product.id, shelves:{related:relatedShelf(result.props.products,product)}, reviews: await response.json() } };
 }

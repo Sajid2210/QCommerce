@@ -1,5 +1,6 @@
 import { collectionPath, sorts } from './catalog.mjs';
 import { storeProps } from './store-props';
+import { relatedShelf } from './shelves.mjs';
 
 export async function catalogProps(context){
   const result=await storeProps(context);
@@ -20,5 +21,5 @@ export async function catalogProps(context){
   const origin=process.env.STORE_ORIGIN||'http://127.0.0.1:3000';
   const res=await fetch(origin+'/api/products/'+product.id+'/reviews',{cache:'no-store'});
   if(!res.ok)throw Error('Unable to load product reviews');
-  return {props:{...result.props,productId:product.id,reviews:await res.json()}};
+  return {props:{...result.props,productId:product.id,shelves:{related:relatedShelf(products,product)},reviews:await res.json()}};
 }

@@ -25,8 +25,8 @@ export default function ProductListing({ rows, order, page, url, eligible, empty
         </div>
       </div>
       <div id="categoryGrid">
-        {rows.slice((current - 1) * 8, current * 8).map((p) => (
-          <ProductCard key={p.id} base={p} eligible={eligible} />
+        {rows.slice((current - 1) * 8, current * 8).map((p, index) => (
+          <ProductCard key={p.id} base={p} eligible={eligible} listing priority={index === 0} />
         ))}
         {!rows.length && <p>{emptyMessage}</p>}
       </div>

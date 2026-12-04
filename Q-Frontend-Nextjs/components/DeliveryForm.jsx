@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { storeRequest } from '../lib/catalog.mjs';
 
 import EmailVerification from './EmailVerification';
@@ -63,8 +63,9 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
     },450);
     return ()=>{active=false;clearTimeout(timer)};
   },[email,account]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
+    if(modal.open)modal.close();
     modal.showModal();
     modal.querySelector('input').focus();
     return () => modal.close();
@@ -94,6 +95,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
   return (
     <dialog
       id="addressDialog"
+      open
       ref={dialog}
       aria-labelledby="deliveryHeading"
       onCancel={(e) => {

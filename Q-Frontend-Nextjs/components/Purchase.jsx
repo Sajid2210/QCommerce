@@ -37,20 +37,20 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
   );
 }
 export function usePurchase() {
-  const { cart, products, cartLoadError } = useStore();
-  const [quote, setQuote] = useState(null),
+  const { cart, products, cartLoadError, purchase } = useStore();
+  const [quote, setQuote] = useState(purchase ?? null),
     [code, setCode] = useState('');
   useEffect(() => {
     if (!cart || !Object.keys(cart).length) return;
     let active = true;
-    storeRequest('cart/offers')
+    (purchase?.cart === cart ? Promise.resolve(purchase) : storeRequest('cart/offers'))
       .then(({ coupons }) => {
         if (!active) return;
         const stored = sessionStorage.getItem('quesec.coupon');
         const selected = coupons.find((c) => c.code === stored && c.discount > 0);
         if (!selected) sessionStorage.removeItem('quesec.coupon');
         setCode(selected?.code || '');
-        setQuote({ cart, coupons });
+        setQuote({ cart, coupons, restored:true });
       })
       .catch((e) => {
         if (active) setQuote({ cart, error: e.message });
@@ -58,7 +58,7 @@ export function usePurchase() {
     return () => {
       active = false;
     };
-  }, [cart]);
+  }, [cart,purchase]);
   function selectCoupon(value) {
     if (value) sessionStorage.setItem('quesec.coupon', value);
     else sessionStorage.removeItem('quesec.coupon');
@@ -79,6 +79,7 @@ export function usePurchase() {
     coupon: coupons.find((c) => c.code === code && c.discount > 0),
     selectCoupon,
     ready: !!cart && (!items.length || (current && !!quote.coupons)),
+    couponReady: current && !!quote?.restored,
     error:
       cartLoadError || (missing ? 'The catalog changed. Reload your cart.' : current && quote?.error),
     subtotal: items.reduce((sum, { qty, product }) => sum + qty * (product?.price || 0), 0),

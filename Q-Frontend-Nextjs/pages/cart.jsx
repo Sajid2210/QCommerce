@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { storeProps } from '../lib/store-props';
+import { purchaseProps } from '../lib/store-props';
 import { storeRequest } from '../lib/catalog.mjs';
 import {trackingContext, pixelEvent, itemData} from '../lib/meta-events';
 import { useStore } from '../components/Storefront';
@@ -11,7 +11,7 @@ import {
   usePurchase,
 } from '../components/Purchase';
 import CartCoupons from '../components/CartCoupons';
-export const getServerSideProps = (context) => storeProps(context);
+export const getServerSideProps = (context) => purchaseProps(context,'cart');
 export default function Cart() {
   const purchase = usePurchase(),
     { setCart } = useStore();
