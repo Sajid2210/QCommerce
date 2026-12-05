@@ -246,7 +246,13 @@ function editor(kind,record){
       if(JSON.stringify(colors)!==JSON.stringify(colourList))fields.colors=colors;
     }
     saving=true;form.querySelector('[type=submit]').disabled=true;
-    try{await api('manage',{action:'save',kind,id:r.id,fields,inventory:record&&isProduct?{stock:r.stock,price:r.price,mrp:r.mrp}:undefined,visible:raw.visible===undefined||record&&initial.visible===raw.visible?undefined:raw.visible==='true'});if(!form.isConnected)return;history.replaceState(null,'',back);await refresh();$('notice').textContent='Saved.'}
+    try{
+      const result=await api('manage',{action:'save',kind,id:r.id,fields,inventory:record&&isProduct?{stock:r.stock,price:r.price,mrp:r.mrp}:undefined,visible:raw.visible===undefined||record&&initial.visible===raw.visible?undefined:raw.visible==='true'});
+      if(!form.isConnected)return;
+      history.replaceState(null,'',back);
+      await refresh();
+      $('notice').textContent=result.adjustedPath?'Category saved at '+result.adjustedPath+'.':'Saved.';
+    }
     catch(err){(form.isConnected?error:$('notice')).textContent=err.message}finally{saving=false;form.querySelector('[type=submit]').disabled=false}
   };
 }

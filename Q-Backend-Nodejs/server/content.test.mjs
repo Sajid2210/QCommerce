@@ -76,6 +76,30 @@ test('Q-central content edits persist, preserve PDP data and drive public catalo
     const {id:cart}=await store.session();await store.change(cart,fresh.id,1);
     const receipt=await store.checkout(cart,{name:'QA',address:'Test address',pin:'560001',requestKey:'phase2-checkout-test'});
     assert.equal(receipt.total,1500);
+    for(const type of ['dirt','mountain','road','electric','city']){
+      const slug=type+'-bikes';
+      const result=await save('categories',null,{title:type+' bikes',slug,parent:'',description:'',image});
+      assert.equal(result.adjustedPath,undefined);
+      const category=(await state()).content.categories.at(-1);
+      assert.equal(category.slug,slug);
+      assert.equal(category.image,image);
+      assert.equal(category.parent,'');
+    }
+    const reservedCategory={title:'Catalog',slug:'catalog',parent:'',description:'',image};
+    assert.equal((await save('categories',null,reservedCategory)).adjustedPath,'/category-catalog');
+    const saved=(await state()).content.categories.at(-1);
+    assert.equal(saved.image,image);
+    assert.equal(saved.title,reservedCategory.title);
+    assert.equal(saved.slug,'category-catalog');
+    await save('categories',saved.id,{slug:'off-road'});
+    assert.equal((await save('categories',null,reservedCategory)).adjustedPath,'/category-catalog-2');
+    assert.equal((await save('categories',null,reservedCategory)).adjustedPath,'/category-catalog-3');
+    const nested=await save('categories',null,{...reservedCategory,parent:saved.id});
+    assert.equal(nested.adjustedPath,undefined);
+    const nestedCategory=(await state()).content.categories.at(-1);
+    assert.equal(nestedCategory.slug,'catalog');
+    assert.equal((await save('categories',nestedCategory.id,{parent:''})).adjustedPath,'/category-catalog-4');
+    assert.equal((await state()).content.redirects['/off-road/catalog'],'/category-catalog-4');
     await db.close();db=await sqlite(file);await initialize(db);store=commerce(db);
     const persisted=await state();
     assert.equal(persisted.products.at(-1).stock,2);

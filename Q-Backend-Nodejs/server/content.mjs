@@ -10,10 +10,19 @@ const check=(ok,message)=>{if(!ok)throw new RequestError(400,message)};
 const text=(s,max=180)=>typeof s==='string' && s.trim() && s.length<=max;
 const media=s=>typeof s==='string' && /^\/(?:media\/[\w.-]+|payments\/[\w-]+\.(?:jpg|jpeg|png|webp|svg)|api\/media\/[a-f0-9]{64})$/.test(s);
 const link=s=>typeof s==='string' && !/[\\\s\x00-\x1f]/.test(s) && (/^\/(?!\/)/.test(s)||/^https?:\/\/[^/]+/i.test(s));
-const reserved=new Set(['search','catalog','cart','checkout','api','media','blog','blogs','payments','admin','central','mountain-bikes','city-bikes','electric-bikes','dirt-bikes','road-bikes']);
+const reserved=new Set(['search','catalog','cart','checkout','api','media','blog','blogs','payments','admin','central']);
 export function categoryPath(c,categories){
   const parent=categories.find(row=>row.id===c.parent);
   return '/'+(parent?parent.slug+'/':'')+c.slug;
+}
+function resolveReservedCategorySlug(category,categories,redirects){
+  if(category.parent || !reserved.has(category.slug))return;
+  const base='category-'+category.slug;
+  const taken=new Set(categories.filter(c=>!c.parent && c.id!==category.id).map(c=>c.slug));
+  let slug=base, suffix=2;
+  while(taken.has(slug) || Object.hasOwn(redirects,'/'+slug))slug=base+'-'+suffix++;
+  category.slug=slug;
+  return '/'+slug;
 }
 export async function initializeContent(sql,catalog){
   await sql('CREATE TABLE IF NOT EXISTS store_content (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
@@ -147,6 +156,7 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
       ]);
     }
     const oldRoutes=routes();
+    let adjustedPath;
     if(action==='order'){
       check(['homepageOrder','promos','banners'].includes(kind),'Invalid list.');
       const current=kind==='homepageOrder'?c[kind]:c[kind].map(r=>r.id);
@@ -247,6 +257,7 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
         check(id==null||old,'Record unavailable.');
         const r={...(old||{id:randomUUID()}),...fields};
         validateItem(kind,r);
+        if(kind==='categories')adjustedPath=resolveReservedCategorySlug(r,list,c.redirects||{});
         if(old)list[list.indexOf(old)]=r;else list.push(r);
         if(kind==='categories'){
           validatePaths(list,products);
@@ -273,7 +284,7 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
     }
     delete c.series;delete c.groups;
     await sql('UPDATE store_content SET data=? WHERE id=1',[JSON.stringify(c)]);
-    return {ok:true};
+    return adjustedPath?{ok:true,adjustedPath}:{ok:true};
 }
 export async function upload(db,{data}){
   check(typeof data==='string' && /^[A-Za-z0-9+/]+=*$/.test(data),'Invalid image.');
