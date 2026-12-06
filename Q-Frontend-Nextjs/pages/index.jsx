@@ -30,10 +30,10 @@ export default function Home({ content }) {
       <Featured id="featured" title="Featured Picks for Your Ride" />
       <Categories content={content}>
         <Featured id="bestSeller" title="Best Seller" />
-        {content.categories.filter(c=>c.homeSlider).map(category=>(
-          <Featured key={category.id} id={'category-'+category.id} title={category.title} category={category} />
-        ))}
       </Categories>
+      {content.categories.filter(c=>c.homeSlider).map(category=>(
+        <Featured key={category.id} id={'category-'+category.id} title={category.title} category={category} />
+      ))}
       <HomeInfo blogs={content.blogs.filter(b=>b.featured)} />
     </main>
   );
