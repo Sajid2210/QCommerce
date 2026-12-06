@@ -149,7 +149,7 @@ function editor(kind,record){
   if(kind!=='banners')html+=field(isProduct?'name':'title','Title',r.name||r.title,'text','required');
   if(['products','blogs','categories'].includes(kind))html+=field('slug','Slug',r.slug,'text','required pattern="[a-z0-9]+(-[a-z0-9]+)*"');
   const cats=data.categories, mains=cats.filter(c=>!c.parent&&c.id!==r.id).map(c=>[c.id,c.title]);
-  if(kind==='categories')html+=select('parent','Parent category',[['','None'],...mains],r.parent||'')+field('description','Description',r.description,'textarea')+flag('visible','Show in Shop by Category',data.homepageOrder.includes(r.id))+'</div></fieldset>';
+  if(kind==='categories')html+=select('parent','Parent category',[['','None'],...mains],r.parent||'')+field('description','Description',r.description,'textarea')+flag('visible','Show in Shop by Category',data.homepageOrder.includes(r.id))+flag('homeSlider','Show product slider on homepage',r.homeSlider)+'</div></fieldset>';
   if(isProduct){
     if(!record)html='<p>'+bulkProductButton()+'</p>'+html;
     const c=cats.find(c=>c.id===r.categoryId),main=c?.parent||c?.id||mains[0]?.[0];
@@ -282,7 +282,7 @@ function editor(kind,record){
     if(isProduct)for(const key of ['featured','bestSeller'])raw[key]=String(controls[key].checked);
     for(const [k,v] of Object.entries(raw)){
       if(['main','sub','visible'].includes(k)||record&&v===initial[k])continue;
-      fields[k]=['mrp','sale','stock'].includes(k)?(v===''?null:Number(v)):['active','featured','bestSeller'].includes(k)?v==='true':v.trim();
+      fields[k]=['mrp','sale','stock'].includes(k)?(v===''?null:Number(v)):['active','featured','bestSeller','homeSlider'].includes(k)?v==='true':v.trim();
     }
     for(const [k,v] of Object.entries(mediaFields))if(!record||v.changed)fields[k]=v.multiple?v.list:v.list[0]||'';
     if(isProduct){

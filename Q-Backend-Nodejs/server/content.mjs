@@ -90,7 +90,7 @@ export function presentProduct(row,categories,series=[]){
   return {...p,...(linked?{series:linked.name}:{}),bikesSlug:categories.find(v=>v.id==='bikes')?.slug||'bikes',category:c.id==='gear' && c.title==='Gear'?(categories.find(v=>v.id===c.parent)?.title||c.title):c.title,collectionPath,path:collectionPath+'/'+p.slug,price:row.price,stock:row.stock};
 }
 const allowed={
-  categories:['title','slug','image','description','parent'],
+  categories:['title','slug','image','description','parent','homeSlider'],
   banners:['desktop','mobile','path','alt'],
   promos:['title','description','button','path','image','active'],
   blogs:['title','slug','image','category','summary','details','status','featured'],
@@ -114,6 +114,7 @@ function validatePaths(categories,products){
   }
 }
 function validateItem(kind,r){
+  if(kind==='categories' && 'homeSlider' in r)check(typeof r.homeSlider==='boolean','Choose whether to show the homepage product slider.');
   if(kind!=='banners')check(text(r.title||r.name),'Enter a title.');
   if(['categories','blogs','products'].includes(kind))check(text(r.slug)&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug),'Enter a valid slug.');
   if(['promos','categories','blogs'].includes(kind))check(media(r.image),'Choose an image.');

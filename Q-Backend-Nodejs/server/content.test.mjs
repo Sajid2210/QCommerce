@@ -34,6 +34,12 @@ test('Q-central content edits persist, preserve PDP data and drive public catalo
     await save('categories',null,{title:'Weekend',slug:'weekend',parent:main.id,description:'',image},{visible:true});
     content=(await state()).content;
     const sub=content.categories.at(-1);
+    await save('categories',main.id,{homeSlider:true});
+    await save('categories',sub.id,{homeSlider:true});
+    await save('categories',main.id,{homeSlider:false});
+    const enabled=(await state()).content.categories.filter(c=>c.homeSlider);
+    assert.deepEqual(enabled.map(c=>c.id),[sub.id]);
+    await post('manage',{kind:'categories',action:'save',id:sub.id,fields:{homeSlider:'false'}},400);
     assert.deepEqual(content.homepageOrder.slice(-2),[main.id,sub.id]);
     const ids=[...content.homepageOrder].reverse();
     await post('manage',{kind:'homepageOrder',action:'order',previous:content.homepageOrder,ids});

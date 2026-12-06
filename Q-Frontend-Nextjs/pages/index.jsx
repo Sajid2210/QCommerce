@@ -3,11 +3,11 @@ import { Hero, Featured, Categories } from '../components/HomeShelves';
 import { useStore } from '../components/Storefront';
 import HomeInfo from '../components/HomeInfo';
 import { storeProps } from '../lib/store-props';
-import {homeShelf} from '../lib/shelves.mjs';
+import {homeShelves} from '../lib/shelves.mjs';
 export async function getServerSideProps(context) {
   const result = await storeProps(context);
-  const {products} = result.props;
-  result.props.shelves = {featured:homeShelf(products,'featured'),bestSeller:homeShelf(products,'bestSeller')};
+  const {products, content} = result.props;
+  if (content) result.props.shelves = homeShelves(products, content);
   return result;
 }
 export default function Home({ content }) {
@@ -30,6 +30,9 @@ export default function Home({ content }) {
       <Featured id="featured" title="Featured Picks for Your Ride" />
       <Categories content={content}>
         <Featured id="bestSeller" title="Best Seller" />
+        {content.categories.filter(c=>c.homeSlider).map(category=>(
+          <Featured key={category.id} id={'category-'+category.id} title={category.title} category={category} />
+        ))}
       </Categories>
       <HomeInfo blogs={content.blogs.filter(b=>b.featured)} />
     </main>

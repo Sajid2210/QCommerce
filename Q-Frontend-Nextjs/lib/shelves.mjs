@@ -9,13 +9,50 @@ function sample(products, limit, alwaysShuffle = false) {
   return pool.slice(0, limit);
 }
 
-export function homeShelf(products, flag) {
-  const categories = new Map();
-  for (const product of products.filter(p => p[flag])) {
-    if (!categories.has(product.categoryId)) categories.set(product.categoryId, []);
-    categories.get(product.categoryId).push(product);
+function balancedShelf(products, groupByProduct) {
+  const buckets = new Map();
+  for (const p of products) {
+    const key = groupByProduct.get(p.id) ?? (!p.seriesId && p.type
+      ? JSON.stringify([p.categoryId, p.type]) : p.id);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(p.id);
   }
-  return [...categories.values()].flatMap(group => sample(group, 5).map(p => p.id));
+  let remaining = [...buckets.values()];
+  const picks = [];
+  while (picks.length < 5 && remaining.length) {
+    // Draw once from each group before giving a group another slot.
+    for (const bucket of sample(remaining, 5 - picks.length, true)) {
+      const index = Math.floor(Math.random() * bucket.length);
+      picks.push(bucket[index]);
+      bucket[index] = bucket[bucket.length - 1];
+      bucket.pop();
+    }
+    remaining = remaining.filter(bucket => bucket.length);
+  }
+  return picks;
+}
+
+export function homeShelves(products, content) {
+  const groupByProduct = new Map();
+  for (const group of content.groups || []) {
+    for (const id of group.ids) groupByProduct.set(id, group);
+  }
+  const byCategory = new Map();
+  for (const product of products) {
+    if (!byCategory.has(product.categoryId)) byCategory.set(product.categoryId, []);
+    byCategory.get(product.categoryId).push(product);
+  }
+  const shelves = {};
+  for (const flag of ['featured','bestSeller']) {
+    shelves[flag] = [...byCategory.values()].flatMap(pool =>
+      balancedShelf(pool.filter(p => p[flag]), groupByProduct));
+  }
+  for (const category of content.categories.filter(c => c.homeSlider)) {
+    const pool = content.categories.filter(c => c.id === category.id || c.parent === category.id)
+      .flatMap(c => byCategory.get(c.id) || []);
+    shelves['category-' + category.id] = balancedShelf(pool, groupByProduct);
+  }
+  return shelves;
 }
 
 export function relatedShelf(products, current) {

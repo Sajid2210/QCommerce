@@ -787,3 +787,4 @@ footer button{color:inherit}
  .featured .feature-image>a{position:absolute;inset:0}
  .featured .feature-image .product-photo{height:100%;object-fit:contain}
 }
+.featured>a.chip{display:inline-flex;align-items:center;justify-content:center;max-width:100%;white-space:normal}

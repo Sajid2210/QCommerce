@@ -5,6 +5,10 @@ export default function ProductCard({ base: p, preview = false, offset, listing 
   const { content, buy } = useStore();
   const series=content?.series?.find(s=>s.id===p.seriesId);
   const Heading = listing ? 'h2' : 'h3';
+  const color = p.colors?.[0];
+  const colorName = color?.name?.trim() || '';
+  const label = color?.paints?.length === 2 ? colorName.replace(/\s*(?:[&/+,]|\band\b)\s*/gi, ' & ') : colorName;
+  const title = !listing && label && !p.name.toLowerCase().endsWith('('+label.toLowerCase()+')') ? p.name+' ('+label+')' : p.name;
   const sizes = listing
     ? '(max-width:638px) 92vw, (max-width:998px) 45vw, (max-width:1338px) 30vw, (max-width:1678px) 22vw, 320px'
     : '(max-width:760px) 83vw, (max-width:1575px) 33vw, 520px';
@@ -18,14 +22,14 @@ export default function ProductCard({ base: p, preview = false, offset, listing 
       <span className="feature-badge">{p.category}</span>
       <div className="feature-copy">
         <Heading className="product-card-title">
-          <a href={p.path}>{p.name}</a>
+          <a href={p.path}>{title}</a>
         </Heading>
         <p>{p.series}</p>
       </div>
       <div className="feature-image">
         <a href={p.path}>
           <img className="product-photo" {...imageProps(photo(p),768,512,sizes)}
-            loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} alt={p.name} />
+            loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} alt={title} />
         </a>
 
       </div>

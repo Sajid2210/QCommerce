@@ -122,8 +122,8 @@ export function Hero({ banners }) {
     </section>
   );
 }
-export function Featured({ id, title, relatedTo }) {
-  const { products, browse, shelves } = useStore();
+export function Featured({ id, title, relatedTo, category }) {
+  const { products, browse, shelves, content } = useStore();
   const [type, setType] = useState('All'),
     [index, setIndex] = useState(0),
     [mobile, setMobile] = useState(false);
@@ -159,12 +159,12 @@ export function Featured({ id, title, relatedTo }) {
   if (!list.length) return null;
   const offsets = list.length === 1 ? [0] : list.length === 2 ? [-1,0,1] : [-1,0,1,2];
   return (
-    <section id={id} className={'featured' + (paging ? ' can-slide' : '')}>
-      <h2>{title}</h2>
+    <section id={id} aria-labelledby={id+'-heading'} className={'featured' + (paging ? ' can-slide' : '')}>
+      <h2 id={id+'-heading'}>{title}</h2>
       {id === 'featured' && (
         <p className="featured-intro">Find a bike you love, and the gear to go with it.</p>
       )}
-      {!relatedTo && (
+      {!relatedTo && !category && (
         <div className="featured-tabs" role="group" aria-label={'Filter ' + title}>
           {[['All','All'], ...filters.map(p=>[p.categoryId,p.category])].map(([t,label]) => (
             <button
@@ -217,7 +217,9 @@ export function Featured({ id, title, relatedTo }) {
           className="featured-dots"
         />
       )}
-      {!relatedTo && (
+      {category ? (
+        <a className="chip" href={collectionPath(category,content.categories)}>View all {category.title}</a>
+      ) : !relatedTo && (
         <button
           className="chip"
           id={id + 'All'}
