@@ -189,10 +189,20 @@ export async function centralHandler(db,origin,onCreate){
         }else if(req.method==='POST' && path==='/admin/product'){
           const {id,price,stock,oldPrice,oldStock}=body;
           if(![id,price,stock,oldPrice,oldStock].every(Number.isSafeInteger) || price<0 || price>10000000 || stock<0 || stock>100000)bad(400,'Enter a valid whole price and stock count.');
+          const flags=['featured','bestSeller'];
+          const editFlags=flags.some(key=>key in body) || 'previousFlags' in body;
+          if(editFlags && !flags.every(key=>typeof body[key]==='boolean' && typeof body.previousFlags?.[key]==='boolean'))bad(400,'Choose Featured and Best Seller settings.');
           await db.transaction(async sql=>{
+            await sql('UPDATE store_content SET id=id WHERE id=1');
             const [p]=await sql('SELECT data FROM products WHERE id=?',[id]);
-            if(p && price>JSON.parse(p.data).mrp)bad(400,'Sale price exceeds regular price.');
-            const rows=await sql('UPDATE products SET price=?,stock=? WHERE id=? AND price=? AND stock=? RETURNING id',[price,stock,id,oldPrice,oldStock]);
+            if(!p)bad(404,'Product unavailable.');
+            const product=JSON.parse(p.data);
+            if(price>product.mrp)bad(400,'Sale price exceeds regular price.');
+            if(editFlags){
+              if(flags.some(key=>!!product[key]!==body.previousFlags[key]))bad(409,'Product settings changed. Refresh before saving.');
+              for(const key of flags)product[key]=body[key];
+            }
+            const rows=await sql('UPDATE products SET price=?,stock=?,data=? WHERE id=? AND price=? AND stock=? AND data=? RETURNING id',[price,stock,JSON.stringify(product),id,oldPrice,oldStock,p.data]);
             if(!rows.length)bad(409,'This product changed. Refresh before editing.');
           });
           result={ok:true};

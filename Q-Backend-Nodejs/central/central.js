@@ -20,7 +20,7 @@ function orders(list){return table(['Order','Customer','Date','Status','Total','
 function box(title,side,body){return '<section class="box"><div class="bar"><h2>'+title+'</h2>'+side+'</div>'+body+'</section>'}
 function matches(...values){return values.join(' ').toLowerCase().includes(query.toLowerCase())}
 let showArchived=false;
-function listing(){return tab==='Products'?products(data.products.filter(p=>matches(p.name,p.category,p.sku))):orders(data.orders.filter(o=>o.archived===showArchived && matches(o.id,o.shipping.name,o.status)))}
+function listing(){return orders(data.orders.filter(o=>o.archived===showArchived && matches(o.id,o.shipping.name,o.status)))}
 function draw(){
   const route=location.hash.match(/^#(products|categories|series|groups|banners|promos|blogs|coupons)(?:\/([\w-]+))?(?:\?product=(\d+))?$/);
   const userRoute=location.hash.match(/^#(admins|customers)$/);
@@ -103,7 +103,11 @@ $('out').onclick=async()=>{try{await api('logout',{});signout()}catch(e){$('noti
 $('refresh').onclick=()=>refresh().catch(e=>$('notice').textContent=e.message);
 $('close').onclick=()=>$('dialog').close();
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.tab){if(location.hash)history.replaceState(null,'',location.pathname+location.search);managerTab='';tab=d.tab;query='';draw()}if(d.edit!==undefined)location.hash='products/'+d.edit;if(d.order)order(data.orders.find(o=>o.id===d.order))});
-document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;$('list').innerHTML=listing()}});
+document.addEventListener('input',e=>{if(e.target.id==='search'){
+  query=e.target.value;
+  if(tab==='Products')filterProductRows();
+  else $('list').innerHTML=listing();
+}});
 setInterval(()=>{if(token&&['Orders','Overview','Leads'].includes(tab)&&!document.hidden&&!$('dialog').open&&document.activeElement?.id!=='search')refresh().catch(e=>$('notice').textContent=e.message)},30000);
 if(token)refresh().catch(e=>$('loginError').textContent=e.message);
 const passwordField = $('adminPassword');

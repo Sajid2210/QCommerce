@@ -33,6 +33,19 @@ test('two independent database connections share the catalog and fulfillment que
   const edit={id:p.id,price:11990,stock:4,oldPrice:p.price,oldStock:p.stock};
   assert.equal((await call('/admin/product',edit,token)).statusCode,200);
   assert.equal((await store.products())[0].price,11990);
+  const flags={featured:!!p.featured,bestSeller:!!p.bestSeller};
+  const quick={id:p.id,oldPrice:11990,oldStock:4,price:11989,stock:5,
+    featured:!flags.featured,bestSeller:!flags.bestSeller,previousFlags:flags};
+  const otherProducts=(await store.products()).filter(item=>item.id!==p.id);
+  assert.equal((await call('/admin/product',quick,token)).statusCode,200);
+  const updated=(await store.products()).find(item=>item.id===p.id);
+  assert.deepEqual([updated.price,updated.stock,updated.featured,updated.bestSeller],[11989,5,quick.featured,quick.bestSeller]);
+  assert.deepEqual((await store.products()).filter(item=>item.id!==p.id),otherProducts);
+  const restore={...quick,oldPrice:11989,oldStock:5,price:11990,stock:4,...flags};
+  assert.equal((await call('/admin/product',restore,token)).statusCode,409);
+  restore.previousFlags={featured:quick.featured,bestSeller:quick.bestSeller};
+  assert.equal((await call('/admin/product',{...restore,bestSeller:'yes'},token)).statusCode,400);
+  assert.equal((await call('/admin/product',restore,token)).statusCode,200);
   await store.change(cart,p.id,1);
   const receipt=await store.checkout(cart,{name:'Test',address:'Test address',pin:'560001',requestKey:'central-store-check123'});
   const data=await get();assert.equal(data.products[0].stock,3);

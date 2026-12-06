@@ -6,6 +6,49 @@ const button=(label,attrs)=>'<button type="button" '+attrs+'>'+safe(label)+'</bu
 const options=(list,value)=>list.map(([id,name])=>'<option value="'+safe(id)+'" '+(id===value?'selected':'')+'>'+safe(name)+'</option>').join('');
 const bulkProductButton=()=>button('Bulk add from Excel','data-section="products/bulk"');
 const makeSlug=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function productRow(p){
+  const group=productGroup(p.id);
+  const variant=group?group.name+' ('+group.ids.length+')':'No Variations';
+  const sku=p.sku||'Needs completion';
+  return `<form class="product-quick" data-product="${p.id}" aria-label="Edit ${safe(p.name)} · ${safe(sku)}">
+    <div class="quick-identity"><strong>${safe(p.name)}</strong><small>SKU: ${safe(sku)}</small><small>${safe(variant)} · ${safe(p.category)}</small></div>
+    <label>Sale price (₹)<input type="number" name="price" min="0" max="${Math.min(p.mrp??10000000,10000000)}" step="1" value="${p.price}" required></label>
+    <label>Stock<input type="number" name="stock" min="0" max="100000" step="1" value="${p.stock}" required></label>
+    <div class="quick-flags"><label><input type="checkbox" name="featured" ${p.featured?'checked':''}> Featured</label>
+    <label><input type="checkbox" name="bestSeller" ${p.bestSeller?'checked':''}> Best Seller</label></div>
+    <div class="actions"><button type="submit" class="primary">Save</button>${button('Edit','data-edit="'+p.id+'"')}${button('Delete','data-remove="'+p.id+'"')}</div>
+    <small class="quick-status" role="status"></small></form>`;
+}
+function filterProductRows(){
+  let count=0;
+  for(const row of $('list').querySelectorAll('.product-quick')){
+    row.hidden=!matches(row.querySelector('.quick-identity').textContent);
+    if(!row.hidden)count++;
+  }
+  $('noProducts').hidden=count>0;
+}
+async function saveProductRow(event){
+  event.preventDefault();
+  const form=event.target,controls=form.elements;
+  const product=data.products.find(p=>p.id===Number(form.dataset.product));
+  const status=form.querySelector('.quick-status');
+  if(!product || form.dataset.saving)return;
+  const next={price:controls.price.valueAsNumber,stock:controls.stock.valueAsNumber,
+    featured:controls.featured.checked,bestSeller:controls.bestSeller.checked};
+  form.dataset.saving='true';
+  for(const control of controls)control.disabled=true;
+  status.textContent='Saving…';
+  try{
+    await api('product',{id:product.id,oldPrice:product.price,oldStock:product.stock,
+      previousFlags:{featured:!!product.featured,bestSeller:!!product.bestSeller},...next});
+    Object.assign(product,next);
+    status.textContent='Saved.';
+  }catch(error){status.textContent=error.message}
+  finally{
+    delete form.dataset.saving;
+    for(const control of controls)control.disabled=false;
+  }
+}
 function drawManager(){
   const menu=menus[tab];managerTab=menu.some(([k])=>k===managerTab)?managerTab:menu[0][0];
   let html='<nav class="tabs">'+menu.map(([k,l])=>button(l,'data-section="'+k+'" aria-pressed="'+(managerTab===k)+'"')).join('')+'</nav>';
@@ -47,7 +90,7 @@ function drawManager(){
   if(managerTab==='categories')html+='<nav class="tabs">'+[['categories','All Categories'],['homepageOrder','Homepage Order']].map(([k,l])=>button(l,'data-cat-tab="'+k+'" aria-pressed="'+(categoryTab===k)+'"')).join('')+'</nav>';
   const kind=managerTab==='categories'?categoryTab:managerTab;
   let list=data[kind],body='';
-  if(kind==='products')body='<input type="search" id="search" aria-label="Search products" placeholder="Search products" value="'+safe(query)+'"><div id="list">'+listing()+'</div>';
+  if(kind==='products')body='<input type="search" id="search" aria-label="Search products" placeholder="Search products" value="'+safe(query)+'"><div id="list">'+list.map(productRow).join('')+'<p class="empty" id="noProducts" hidden>No matching products.</p></div>';
   else{
     if(kind==='categories')list=list.filter(c=>!c.parent).flatMap(p=>[p,...list.filter(c=>c.parent===p.id)]);
     if(kind==='homepageOrder')list=list.map(id=>data.categories.find(c=>c.id===id));
@@ -71,6 +114,11 @@ function drawManager(){
   let actions=kind==='homepageOrder'?'':button('Add '+names[kind],'data-add');
   if(kind==='products')actions='<div class="actions">'+bulkProductButton()+actions+'</div>';
   $('content').innerHTML=html+box(kind==='homepageOrder'?'Homepage Order':menu.find(([k])=>k===managerTab)[1],actions,body);
+  if(kind==='products'){
+    filterProductRows();
+    $('list').onsubmit=saveProductRow;
+    $('list').oninput=e=>{e.target.form.querySelector('.quick-status').textContent=''};
+  }
 }
 const sectionLabels={coupons:'coupons',products:'products',categories:'categories',series:'series',groups:'variation groups',banners:'main banners',promos:'promo slides',blogs:'blogs'};
 function editorPage(kind,record,body,formId,current){
