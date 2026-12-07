@@ -111,7 +111,9 @@ export function commerce(db,deliver,gateway=gateways) {
     await sql('INSERT INTO purchases(id,cart,request_key,placed_at,total,shipping,items) VALUES(?,?,?,?,?,?,?)',[id,cart,requestKey,new Date().toISOString(),total,JSON.stringify(details),JSON.stringify(lines)]);
     if(quote.attribution){
       const {campaign,adset,ad}=quote.attribution;
-      await sql('INSERT INTO ad_order_sources(purchase,campaign,adset,ad) SELECT ?,campaign,adset,ad FROM ad_creative_ids WHERE campaign=? AND adset=? AND ad=?',[id,campaign,adset,ad]);
+      // Keep validated click IDs even when the creative was made in Ads Manager.
+      // The report matches them against the connected account before counting orders.
+      await sql('INSERT INTO ad_order_sources(purchase,campaign,adset,ad) VALUES(?,?,?,?)',[id,campaign,adset,ad]);
     }
     if(payment && !review)await queueMetaEvent(sql,quote.meta,'Purchase',lines,total,id);
     if(review)await sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[id,duplicate?'Paid - duplicate payment review':'Paid - stock review']);

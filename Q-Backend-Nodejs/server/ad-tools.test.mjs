@@ -6,6 +6,36 @@ import {commerce} from './commerce.mjs';
 import {adTool,catalogCsv} from './ad-tools.mjs';
 import {createPausedAd} from './meta-ads.mjs';
 
+test('sales report includes manually created ads and matches tagged orders to the connected account',async()=>{
+  Object.assign(process.env,{META_AD_ACCOUNT_ID:'100',META_ADS_ACCESS_TOKEN:'mock'});
+  const db=await sqlite(':memory:');
+  try{
+    await initialize(db);
+    const shop=commerce(db), [product]=await shop.products();
+    for(const [ad,campaign] of [['701','700'],['702','700'],['701','999'],['999','999']]){
+      const cart=await shop.session();
+      await shop.change(cart.id,product.id,1);
+      await shop.checkout(cart.id,{name:'Buyer',address:'Test address',pin:'560001',requestKey:randomUUID(),
+        attribution:{campaign,adset:'710',ad,at:Date.now()}});
+    }
+    const request=async url=>{
+      const path=new URL(url).pathname;
+      if(path.endsWith('/act_100/insights'))return Response.json({data:[{
+        ad_id:'701',ad_name:'Red bike',adset_id:'710',adset_name:'Bikes',campaign_id:'700',campaign_name:'Manual campaign',spend:'240',
+        actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'2'}]
+      }]});
+      assert.ok(path.endsWith('/act_100/ads'));
+      return Response.json({data:[{id:'702',name:'Blue bike',campaign:{id:'700',name:'Manual campaign'},adset:{id:'710',name:'Bikes'}}]});
+    };
+    const report=await adTool(db,shop,{action:'report'},request);
+    assert.deepEqual(report.rows.map(r=>[r.name,r.campaignName,r.spend,r.purchases,r.placed,r.cod]),[
+      ['Red bike','Manual campaign',240,2,1,1],['Blue bike','Manual campaign',0,0,1,1]
+    ]);
+    const prepaid=await adTool(db,shop,{action:'report',orderMethod:'prepaid'},request);
+    assert.deepEqual(prepaid.rows.map(r=>[r.spend,r.placed]),[[240,0]]);
+  }finally{await db.close();}
+});
+
 test('lists Meta campaigns across pages and controls an external campaign only in the configured account',async()=>{
   Object.assign(process.env,{META_AD_ACCOUNT_ID:'100',META_ADS_ACCESS_TOKEN:'mock'});
   const campaign={id:'210',account_id:'100',name:'External campaign',status:'ACTIVE',objective:'OUTCOME_SALES',daily_budget:'50000'};

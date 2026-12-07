@@ -1,19 +1,19 @@
-function salesWorkspace(panel,history) {
+function salesWorkspace(panel) {
   const host=document.createElement('section');
   host.className='ad-workspace';
   panel.append(host);
-  const campaigns=history.filter(c=>c.campaign);
-  const options=campaigns.map(c=>'<option value="'+safe(c.campaign)+'">'+safe(c.name)+' · '+safe(c.campaign)+'</option>').join('');
-  const choose='<option value="">Choose a campaign</option>'+options;
-  host.innerHTML=box('Sales performance','',`<form class="ad-toolbar" data-task="report">
-    <label>Reporting window<select name="days"><option>7</option><option selected>30</option><option>90</option></select></label>
+  host.innerHTML=box('Sales performance','',`<form class="ad-toolbar sales-filters" data-task="report">
+    <label>Reporting window<select name="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
     <label>Store orders<select name="orderMethod"><option value="all">All payment methods</option><option value="cod">COD</option><option value="semi">Semi-COD</option><option value="prepaid">Prepaid</option></select></label>
     <label>Group by<select name="group"><option value="campaign">Campaign</option><option value="set">Ad set / funnel stage</option><option value="ad">Ad / creative</option></select></label>
     <button>Load report</button><span role="status"></span></form>
-    <p class="hint">Store orders use the last tagged Meta click within seven days. Payment filters apply to store orders. Spend covers the whole ad. Delivery uses the current order status. Meta purchases use the ad account’s attribution setting.</p><div data-report></div>`)+
+    <details class="sales-notes"><summary>How orders are matched</summary>
+      <p>Spend and website purchases come from the connected Meta account. Store orders use the last tagged Meta click within seven days. Payment filters apply to store orders. Delivery uses the current order status.</p>
+      <p>To match store orders from manual ads, use these URL parameters in Ads Manager:</p>
+      <code>utm_source=meta&amp;utm_medium=paid_social&amp;utm_campaign={{campaign.id}}&amp;utm_term={{adset.id}}&amp;utm_content={{ad.id}}</code>
+    </details><div class="sales-results" data-report></div>`)+
     box('Catalog sync','',`<form data-task="catalog" class="ad-toolbar"><button>Sync storefront catalog</button><span role="status"></span></form>
-    <p class="hint">Uploads prices, stock and product links now and schedules a daily refresh in Meta.</p>`)+
-    box('Q-central campaign controls','',`<form class="ad-toolbar" data-task="inventory"><label>Campaign<select name="campaign" required>${choose}</select></label><button>Load controls</button><span role="status"></span></form><div data-controls></div>`);
+    <p class="hint">Uploads prices, stock and product links now and schedules a daily refresh in Meta.</p>`);
   let report;
   const reportForm=host.querySelector('[data-task=report]');
   const grouped=()=>{
@@ -32,49 +32,37 @@ function salesWorkspace(panel,history) {
     const ratio=(a,b)=>b?(a/b).toFixed(2)+'×':'—';
     const alerts=report.alerts.filter(a=>a.amount>0 && spend.get(a.campaign)>=a.amount);
     host.querySelector('[data-report]').innerHTML='<p>'+safe(report.start)+' – '+safe(report.end)+'</p>'+
-      alerts.map(a=>'<p role="status">Spend alert · '+safe(campaigns.find(c=>c.campaign===a.campaign)?.name||a.campaign)+' · '+fmt(spend.get(a.campaign))+' of '+fmt(a.amount)+'</p>').join('')+
-      table(['Name','Spend','Meta purchases','Cost / purchase','Meta ROAS','Placed orders','COD placed','Semi-COD placed','Delivered','Cancelled','Cost / delivered','Delivered ROAS'],
+      alerts.map(a=>'<p role="status">Spend alert · '+safe(report.rows.find(r=>r.campaign===a.campaign)?.campaignName||a.campaign)+' · '+fmt(spend.get(a.campaign))+' of '+fmt(a.amount)+'</p>').join('')+
+      table([{campaign:'Campaign',set:'Ad set',ad:'Ad'}[level],'Spend','Meta purchases','Cost / purchase','Meta ROAS','Placed orders','COD placed','Semi-COD placed','Delivered','Cancelled','Cost / delivered','Delivered ROAS'],
       [...groups.values()].sort((a,b)=>b.spend-a.spend).map(r=>'<tr>'+[r.name,fmt(r.spend),r.purchases,r.purchases?fmt(r.spend/r.purchases):'—',ratio(r.value,r.spend),r.placed,r.cod,r.semi,r.delivered,r.cancelled,r.delivered?fmt(r.spend/r.delivered):'—',ratio(r.deliveredValue,r.spend)].map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>'),'No spend or tagged orders in this period.');
   };
   reportForm.elements.group.onchange=grouped;
-  const controls=host.querySelector('[data-controls]');
-  const renderControls=(result)=>{
-    const {campaign,sets,ads}=result;
-    function objectRow(row,kind){
-      const prefix='<form class="ad-toolbar" data-task="control"><input type="hidden" name="campaign" value="'+safe(campaign.id)+'"><input type="hidden" name="kind" value="'+kind+'"><input type="hidden" name="id" value="'+safe(row.id)+'">';
-      const status=row.status==='ACTIVE'?'PAUSED':'ACTIVE';
-      const statusForm=prefix+'<input type="hidden" name="operation" value="status"><button name="value" value="'+status+'">'+(status==='ACTIVE'?'Activate':'Pause')+'</button><span role="status"></span></form>';
-      return '<tr><td>'+safe(kind)+'</td><td>'+safe(row.name)+'</td><td>'+safe(row.status)+'</td><td>'+statusForm+'</td><td>'+
-        (kind==='adset'?prefix+'<input type="hidden" name="operation" value="budget"><label>Daily ₹<input required type="number" min="1" step="1" name="value" value="'+safe(Number(row.daily_budget||0)/100)+'"></label><button>Save</button><span role="status"></span></form>':'—')+
-        '</td><td>'+(kind==='adset'?safe(row.end_time||'Open ended')+prefix+'<input type="hidden" name="operation" value="end"><label>New end (local time)<input required type="datetime-local" name="value"></label><button>Set end</button><span role="status"></span></form>':'—')+'</td></tr>';
-    }
-    controls.innerHTML=table(['Level','Name','Status','Delivery','Budget','End'],[objectRow(campaign,'campaign'),...sets.map(s=>objectRow(s,'adset')),...ads.map(a=>objectRow(a,'ad'))],'')+
-      '<form class="ad-toolbar" data-task="alert"><input type="hidden" name="campaign" value="'+safe(campaign.id)+'"><label>Spend alert for reporting window (₹; 0 disables)<input type="number" required name="amount" min="0" step="1"></label><button>Save alert</button><span role="status"></span></form>';
-  };
-  host.querySelector('[name=campaign]').onchange=()=>controls.replaceChildren();
+  function clearReport(){
+    report=null;
+    host.querySelector('[data-report]').replaceChildren();
+    reportForm.querySelector('[role=status]').textContent='';
+  }
+  reportForm.elements.days.onchange=clearReport;
+  reportForm.elements.orderMethod.onchange=clearReport;
   host.onsubmit=async e=>{
     e.preventDefault();
     const form=e.target, action=form.dataset.task;
     const values=Object.fromEntries(new FormData(form));
-    if(action==='control'){
-      if(values.operation==='status'){
-        values.value=e.submitter.value;
-        if(values.value==='ACTIVE' && !confirm('Activate this '+values.kind+' on Meta? Eligible ads can begin spending.')) return;
-      }
-      if(values.operation==='budget')values.value=Number(values.value);
-      if(values.operation==='end')values.value=new Date(values.value).toISOString();
-    }
-    if(action==='alert')values.amount=Number(values.amount);
     const button=e.submitter,status=form.querySelector('[role=status]');
     if(button.disabled)return;
-    button.disabled=true;status.textContent='Working…';
+    button.disabled=true;
+    if(action==='report'){
+      clearReport();status.textContent='Loading report…';
+      form.elements.days.disabled=true;form.elements.orderMethod.disabled=true;
+    }else status.textContent='Syncing…';
     try {
       const result=await api('ad-tools',{...values,action});
       if(action==='report'){report=result;grouped();}
-      if(action==='inventory')renderControls(result);
-      if(action==='control')renderControls(await api('ad-tools',{action:'inventory',campaign:values.campaign}));
-      status.textContent=action==='catalog'?'Feed scheduled · Upload '+result.upload:action==='alert'?'Alert saved.':'Updated.';
-    }catch(err){status.textContent=err.message;}finally{button.disabled=false;}
+      status.textContent=action==='catalog'?'Feed scheduled · Upload '+result.upload:'';
+    }catch(err){status.textContent=err.message;}finally{
+      button.disabled=false;
+      if(action==='report'){form.elements.days.disabled=false;form.elements.orderMethod.disabled=false;}
+    }
   };
 }
 

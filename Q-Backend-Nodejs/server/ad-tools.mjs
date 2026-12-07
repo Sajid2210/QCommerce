@@ -56,30 +56,36 @@ async function dashboard(db,body,request) {
   // Same inclusive India calendar dates for store orders and this INR account's report.
   const end=new Date(Date.now()+19800000).toISOString().slice(0,10);
   const start=new Date(Date.parse(end)-(days-1)*86400000).toISOString().slice(0,10);
-  const campaigns=await db.sql('SELECT campaign,name FROM central_ads WHERE campaign IS NOT NULL');
-  const owned=new Set(campaigns.map(c=>c.campaign));
   const rows=new Map();
   function entry(campaign,set,ad,name,stage,campaignName) {
     if (!rows.has(ad)) rows.set(ad,{campaign,set,ad,name:name||ad,stage:stage||set,campaignName:campaignName||campaign,spend:0,purchases:0,value:0,placed:0,delivered:0,cancelled:0,deliveredValue:0,cod:0,semi:0});
     return rows.get(ad);
   }
-  if (owned.size) {
-    const insights=await list(account()+'/insights',{level:'ad',time_range:{since:start,until:end},fields:'ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,spend,actions,action_values'},request);
-    const purchase=actions=>Number(actions?.find(a=>a.action_type==='offsite_conversion.fb_pixel_purchase')?.value || 0);
-    for (const i of insights) {
-      if (!owned.has(i.campaign_id)) continue;
-      const r=entry(i.campaign_id,i.adset_id,i.ad_id,i.ad_name,i.adset_name,i.campaign_name);
-      r.spend=Number(i.spend);r.purchases=purchase(i.actions);r.value=purchase(i.action_values);
-    }
+  const insights=await list(account()+'/insights',{level:'ad',time_range:{since:start,until:end},fields:'ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,spend,actions,action_values'},request);
+  const purchase=actions=>Number(actions?.find(a=>a.action_type==='offsite_conversion.fb_pixel_purchase')?.value || 0);
+  for (const i of insights) {
+    const r=entry(i.campaign_id,i.adset_id,i.ad_id,i.ad_name,i.adset_name,i.campaign_name);
+    r.spend=Number(i.spend);r.purchases=purchase(i.actions);r.value=purchase(i.action_values);
   }
   const from=new Date(start+'T00:00:00+05:30').toISOString();
   const until=new Date(Date.parse(end+'T00:00:00+05:30')+86400000).toISOString();
   const orders=await db.sql("SELECT a.*,p.total,p.shipping,f.status FROM ad_order_sources a JOIN purchases p ON p.id=a.purchase LEFT JOIN fulfillment f ON f.purchase=p.id WHERE p.placed_at>=? AND p.placed_at<?",[from,until]);
+  // A click may precede the report window even though the order falls inside it.
+  const inventory=new Map();
+  if(orders.some(o=>!rows.has(o.ad))){
+    const ads=await list(account()+'/ads',{fields:'id,name,campaign{id,name},adset{id,name}'},request);
+    for(const ad of ads)inventory.set(ad.id,ad);
+  }
   for(const o of orders) {
-    if (!owned.has(o.campaign)) continue;
     const method=JSON.parse(o.shipping).method;
     if(body.orderMethod==='cod' && method!=='COD' || body.orderMethod==='semi' && method!=='Semi cash on delivery' || body.orderMethod==='prepaid' && ['COD','Semi cash on delivery'].includes(method))continue;
-    const r=entry(o.campaign,o.adset,o.ad,undefined,undefined,campaigns.find(c=>c.campaign===o.campaign)?.name);
+    let r=rows.get(o.ad);
+    if(!r){
+      const ad=inventory.get(o.ad);
+      if(!ad || ad.campaign?.id!==o.campaign || ad.adset?.id!==o.adset)continue;
+      r=entry(o.campaign,o.adset,o.ad,ad.name,ad.adset.name,ad.campaign.name);
+    }
+    if(r.campaign!==o.campaign || r.set!==o.adset)continue;
     r.placed++;
     if(o.status==='Delivered'){r.delivered++;r.deliveredValue+=Number(o.total);}
     if(o.status==='Cancelled')r.cancelled++;

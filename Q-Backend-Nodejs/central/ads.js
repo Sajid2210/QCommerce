@@ -98,6 +98,5 @@ function drawAds() {
     finally{saving=false;btn.disabled=false;refreshButton.disabled=false;}
   };
   refresh();
-  api('ads').then(({campaigns})=>{if(panel.isConnected)salesWorkspace(panel,campaigns);})
-    .catch(error=>{if(panel.isConnected){const p=document.createElement('p');p.textContent=error.message;panel.append(p);}});
+  salesWorkspace(panel);
 }
