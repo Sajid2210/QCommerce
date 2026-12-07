@@ -93,9 +93,46 @@ async function ownedCampaign(db,id) {
   if (!idPattern.test(id||'') || !(await db.sql('SELECT id FROM central_ads WHERE campaign=?',[id])).length) bad('Select a Q-central campaign.');
 }
 
+const campaignFields='id,account_id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time';
+async function accountCampaign(id,request) {
+  if(typeof id!=='string' || !idPattern.test(id)) bad('Choose a campaign.');
+  const row=await graph(id,{fields:campaignFields},'GET',request);
+  if(row.id!==id || row.account_id!==config('META_AD_ACCOUNT_ID') || !row.objective || !['ACTIVE','PAUSED'].includes(row.status))
+    bad('Campaign unavailable in the connected ad account.');
+  return row;
+}
+
 export async function adTool(db,shop,body,request=fetch) {
   const post=(path,params)=>graph(path,params,'POST',request);
   switch(body.action) {
+    case 'campaign-list': {
+      const [campaigns,info]=await Promise.all([
+        list(account()+'/campaigns',{fields:'id,name,status,effective_status'},request),
+        graph(account(),{fields:'currency'},'GET',request)
+      ]);
+      return {currency:info.currency,campaigns:campaigns.filter(c=>['ACTIVE','PAUSED'].includes(c.status))};
+    }
+    case 'campaign-detail': {
+      const days=Number(body.days??30);
+      if(![7,30,90].includes(days))bad('Choose 7, 30 or 90 days.');
+      const campaign=await accountCampaign(body.campaign,request);
+      const [sets,insights]=await Promise.allSettled([
+        list(campaign.id+'/adsets',{fields:'id,name,status,effective_status,daily_budget,lifetime_budget,start_time,end_time'},request),
+        list(campaign.id+'/insights',{level:'campaign',date_preset:'last_'+days+'d',
+          fields:'date_start,date_stop,spend,impressions,reach,clicks,ctr,cpc,cpm,results,cost_per_result'},request)
+      ]);
+      return {campaign,sets:sets.value??[],insights:insights.value?.[0]??null,
+        setsError:sets.reason?.message,insightsError:insights.reason?.message};
+    }
+    case 'campaign-status': {
+      if(!['ACTIVE','PAUSED'].includes(body.status))bad('Choose active or paused.');
+      const campaign=await accountCampaign(body.campaign,request);
+      if(campaign.status!==body.status){
+        const result=await post(campaign.id,{status:body.status});
+        if(result.success!==true)throw new RequestError(502,'Meta did not confirm the status change. Refresh the campaign list.');
+      }
+      return {status:body.status};
+    }
     case 'report': return dashboard(db,body,request);
     case 'regions': {
       const q=String(body.query||'').trim();

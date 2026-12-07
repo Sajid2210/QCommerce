@@ -6,6 +6,44 @@ import {commerce} from './commerce.mjs';
 import {adTool,catalogCsv} from './ad-tools.mjs';
 import {createPausedAd} from './meta-ads.mjs';
 
+test('lists Meta campaigns across pages and controls an external campaign only in the configured account',async()=>{
+  Object.assign(process.env,{META_AD_ACCOUNT_ID:'100',META_ADS_ACCESS_TOKEN:'mock'});
+  const campaign={id:'210',account_id:'100',name:'External campaign',status:'ACTIVE',objective:'OUTCOME_SALES',daily_budget:'50000'};
+  const writes=[];
+  const request=async(url,opts)=>{
+    const {pathname,searchParams}=new URL(url);
+    const edge=pathname.split('/').pop();
+    if(opts.method==='POST'){
+      writes.push([edge,opts.body.get('status')]);
+      campaign.status=opts.body.get('status');
+      return Response.json({success:true});
+    }
+    if(edge==='act_100')return Response.json({currency:'INR'});
+    if(edge==='campaigns')return Response.json(searchParams.has('after')
+      ? {data:[{id:'211',status:'PAUSED'},{id:'212',status:'ARCHIVED'}]}
+      : {data:[campaign],paging:{next:'next',cursors:{after:'page2'}}});
+    if(edge==='210')return Response.json(campaign);
+    if(edge==='213')return Response.json({...campaign,id:'213',account_id:'999'});
+    if(edge==='adsets')return Response.json({data:[{id:'310',daily_budget:'8000'}]});
+    if(edge==='insights'){
+      assert.equal(searchParams.get('date_preset'),'last_7d');
+      assert.ok(searchParams.get('fields').includes('cost_per_result'));
+      return Response.json({data:[{spend:'175',cost_per_result:[{indicator:'purchase',values:[{value:'35'}]}]}]});
+    }
+    assert.fail(pathname);
+  };
+  const run=(action,fields={})=>adTool(null,null,{action,campaign:'210',...fields},request);
+  const list=await run('campaign-list');
+  assert.deepEqual(list.campaigns.map(c=>c.id),['210','211']);assert.equal(list.currency,'INR');
+  const detail=await run('campaign-detail',{days:7});
+  assert.equal(detail.insights.cost_per_result[0].values[0].value,'35');
+  assert.equal(detail.campaign.daily_budget,'50000');assert.equal(detail.sets.length,1);
+  await assert.rejects(run('campaign-status',{campaign:'213',status:'ACTIVE'}),/unavailable/);
+  await assert.rejects(run('campaign-status',{status:'ARCHIVED'}),/active or paused/);
+  for(const status of ['PAUSED','PAUSED','ACTIVE'])await run('campaign-status',{status});
+  assert.deepEqual(writes,[['210','PAUSED'],['210','ACTIVE']]);
+});
+
 test('catalog feed quotes fields, includes availability and shares product IDs with Meta events', async()=>{
   const feed=await catalogCsv({storefront:async()=>({products:[{id:23,name:'Bike "Pro"',price:28000,stock:0,path:'/bikes/atv/pro',images:['/api/media/test'],categoryId:'atv'}]})});
   assert.match(feed,/"23","Bike ""Pro"""/);

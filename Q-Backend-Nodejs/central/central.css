@@ -133,3 +133,15 @@
   .quick-identity,.quick-flags{grid-column:1/-1}
   .quick-flags{display:flex;gap:16px;flex-wrap:wrap}
 }
+.campaign-item{border-top:1px solid #d9e0d5}
+.campaign-item>button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:14px 8px;border:0;text-align:left}
+.campaign-item>button[aria-expanded=true]{background:#edf4e8}
+.campaign-item>button strong,.campaign-facts dd{overflow-wrap:anywhere}
+.campaign-item>button span{color:#445e48;font-size:.85rem}
+.campaign-detail{padding:12px 8px 20px}
+.campaign-detail h3{margin:1rem 0 .5rem}
+.campaign-detail>label{display:flex;align-items:center;gap:10px}
+.campaign-detail select{padding:6px}
+.campaign-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:14px;margin:12px 0}
+.campaign-facts dt{font-size:.85rem;color:#526354}
+.campaign-facts dd{margin:3px 0 0;font-weight:600}

@@ -13,11 +13,7 @@ function salesWorkspace(panel,history) {
     <p class="hint">Store orders use the last tagged Meta click within seven days. Payment filters apply to store orders. Spend covers the whole ad. Delivery uses the current order status. Meta purchases use the ad account’s attribution setting.</p><div data-report></div>`)+
     box('Catalog sync','',`<form data-task="catalog" class="ad-toolbar"><button>Sync storefront catalog</button><span role="status"></span></form>
     <p class="hint">Uploads prices, stock and product links now and schedules a daily refresh in Meta.</p>`)+
-    box('Campaign controls','',`<form class="ad-toolbar" data-task="inventory"><label>Campaign<select name="campaign" required>${choose}</select></label><button>Load controls</button><span role="status"></span></form><div data-controls></div>`)+
-    box('Creative A/B test','',`<form data-task="experiment" class="ad-toolbar"><label>Experiment name<input name="name" maxlength="125" required></label>
-    <label>Campaign A<select name="first" required>${choose}</select></label><label>Campaign B<select name="second" required>${choose}</select></label>
-    <label>Start (local time)<input type="datetime-local" name="start" required></label><label>End (local time)<input type="datetime-local" name="end" required></label>
-    <button>Create 50/50 test</button><span role="status"></span></form><p class="hint">Choose campaigns with the same audience, budget and schedule and one creative variant each. Check delivery status before the test starts.</p><form class="ad-toolbar" data-task="studies"><button>Load test history</button><span role="status"></span></form><div data-studies></div>`);
+    box('Q-central campaign controls','',`<form class="ad-toolbar" data-task="inventory"><label>Campaign<select name="campaign" required>${choose}</select></label><button>Load controls</button><span role="status"></span></form><div data-controls></div>`);
   let report;
   const reportForm=host.querySelector('[data-task=report]');
   const grouped=()=>{
@@ -69,19 +65,15 @@ function salesWorkspace(panel,history) {
       if(values.operation==='end')values.value=new Date(values.value).toISOString();
     }
     if(action==='alert')values.amount=Number(values.amount);
-    if(action==='experiment'){
-      values.start=new Date(values.start).toISOString();values.end=new Date(values.end).toISOString();
-    }
     const button=e.submitter,status=form.querySelector('[role=status]');
     if(button.disabled)return;
     button.disabled=true;status.textContent='Working…';
     try {
       const result=await api('ad-tools',{...values,action});
       if(action==='report'){report=result;grouped();}
-      if(action==='studies')host.querySelector('[data-studies]').innerHTML=table(['Test','Meta study ID','Campaign A','Campaign B','Start','End'],result.map(s=>'<tr>'+[s.name,s.study||'Check status in Meta',s.first_campaign,s.second_campaign,date(Number(s.starts)*1000),date(Number(s.ends)*1000)].map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>'),'No tests created here.');
       if(action==='inventory')renderControls(result);
       if(action==='control')renderControls(await api('ad-tools',{action:'inventory',campaign:values.campaign}));
-      status.textContent=action==='experiment'?'Study created · '+result.id:action==='catalog'?'Feed scheduled · Upload '+result.upload:action==='alert'?'Alert saved.':'Updated.';
+      status.textContent=action==='catalog'?'Feed scheduled · Upload '+result.upload:action==='alert'?'Alert saved.':'Updated.';
     }catch(err){status.textContent=err.message;}finally{button.disabled=false;}
   };
 }
