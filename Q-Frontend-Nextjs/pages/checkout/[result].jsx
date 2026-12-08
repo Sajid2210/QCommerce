@@ -1,4 +1,6 @@
 import Head from 'next/head';
+import { useEffect, useRef } from 'react';
+import { trackShopEvent } from '../../lib/google-analytics.mjs';
 import { money } from '../../lib/catalog.mjs';
 import { storeProps } from '../../lib/store-props';
 
@@ -22,6 +24,17 @@ export async function getServerSideProps(context) {
 }
 
 export default function CheckoutResult({ result, order }) {
+  const reported = useRef(null);
+  useEffect(() => {
+    if (result !== 'success' || !order?.id || reported.current === order.id) return;
+    reported.current = order.id;
+    const items = (order.items || []).map(line => ({
+      product: {id: line.id, name: line.name, price: line.unitPrice},
+      qty: line.quantity,
+      color: line.color,
+    }));
+    trackShopEvent('purchase', items, order.total, {transaction_id: order.id});
+  }, [result, order]);
   const failed = result === 'failed';
   const title = failed ? 'Payment unsuccessful' : order ? 'Congratulations!' : 'Receipt unavailable';
   const paid = order?.paidPaise || 0;

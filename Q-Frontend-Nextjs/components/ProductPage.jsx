@@ -1,5 +1,6 @@
 import Breadcrumb from './Breadcrumb';
 import {trackActivity} from '../lib/meta-events';
+import {trackShopEvent} from '../lib/google-analytics.mjs';
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { money } from '../lib/catalog.mjs';
@@ -20,6 +21,7 @@ function Product({ p, products, reviews, content }) {
   useEffect(() => {
     if (viewed.current === p.id) return;
     viewed.current = p.id;
+    trackShopEvent('view_item', [{product: p, qty: 1}], p.price);
     trackActivity('ViewContent', {category_keys:'|'+p.categoryId+'|',content_ids:[String(p.id)], content_type:'product', currency:'INR', value:p.price}, {product:p.id});
   }, [p.id, p.price]);
   const [pinned, setPinned] = useState(false);

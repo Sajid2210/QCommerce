@@ -36,8 +36,9 @@ export function sorted(list, order) {
       ? [...list].sort((a, b) => b.price - a.price)
       : list;
 }
-export async function storeRequest(path, data) {
+export async function storeRequest(path, data, signal) {
   const response = await fetch('/api/' + path, {
+    signal,
     credentials: 'same-origin',
     cache: 'no-store',
     ...(data === undefined

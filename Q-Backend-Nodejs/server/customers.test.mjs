@@ -30,7 +30,10 @@ test('guest orders link across devices; history and email changes require verifi
       return order;
     };
     const a=await place(first,'First recipient'),b=await place(second,'Second recipient');
-    assert.deepEqual({...await shop.receipt(first,a.id)},a);
+    const {items,...receipt}=await shop.receipt(first,a.id);
+    assert.deepEqual(receipt,a);
+    assert.equal(items[0].id,product.id);
+    assert.equal(items[0].quantity,1);
     await assert.rejects(shop.receipt(first,b.id),/unavailable/);
     assert.equal((await db.sql('SELECT id FROM customers')).length,1);
     assert.equal((await auth.lookup(email,ip,second)).exists,true);

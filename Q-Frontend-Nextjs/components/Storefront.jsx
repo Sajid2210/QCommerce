@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 
 import { storeRequest } from '../lib/catalog.mjs';
 import {trackingContext, pixelEvent, itemData} from '../lib/meta-events';
+import {trackShopEvent} from '../lib/google-analytics.mjs';
 import Icon from './StoreIcon';
 import MobileNav from './MobileNav';
 import StoreFooter from './StoreFooter';
@@ -81,6 +82,7 @@ export function Storefront({ products, children, content, isProductPage, purchas
       const tracking = trackingContext();
       const {added,destination} = await storeRequest('cart/items', { id: p.id, delta: 1, color, tracking, buyNow:true });
       if(added){
+        trackShopEvent('add_to_cart', [{product: p, qty: 1, color}], p.price);
         pixelEvent('AddToCart', itemData([{product:p, qty:1}],p.price), tracking?.id);
         sessionStorage.removeItem('quesec.checkout');
       }

@@ -520,6 +520,9 @@ html:has(#allOffers[open]){overflow:hidden}
 .purchase-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:24px;align-items:start}
 .purchase-card{background:var(--bg-surface);border:1px solid var(--border-default);border-radius:12px;padding:24px;min-width:0}
 .purchase-card h2{font-size:1.65rem;margin-bottom:16px}
+.checkout-recovery{display:grid;gap:12px;margin-bottom:16px}
+.checkout-recovery :is(h2,p){margin:0}
+.checkout-recovery>div{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 #purchasePage[data-route="/checkout"] #purchaseBody :is(h1,h2,a){font-family:var(--font-ui)}
 .purchase-row{display:grid;grid-template-columns:80px minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--border-default)}
 .purchase-row .thumb{width:100%;overflow:hidden}

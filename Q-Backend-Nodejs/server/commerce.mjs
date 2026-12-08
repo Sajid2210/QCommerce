@@ -291,9 +291,10 @@ export function commerce(db,deliver,gateway=gateways) {
       });
     },
     async receipt(cart,id){
-      const [receipt]=await db.sql('SELECT id,total,shipping FROM purchases WHERE id=? AND cart=?',[id,cart]);
+      const [receipt]=await db.sql('SELECT id,total,shipping,items FROM purchases WHERE id=? AND cart=?',[id,cart]);
       if(!receipt)reject(404,'Order confirmation unavailable.');
-      const {shipping,...result}=receipt;
+      const {shipping,items,...result}=receipt;
+      result.items=JSON.parse(items);
       const details=JSON.parse(shipping);
       return details.paidPaise!=null?{...result,paidPaise:details.paidPaise,method:details.method}:result;
     },

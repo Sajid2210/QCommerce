@@ -1,4 +1,5 @@
 import {checkoutAttribution} from '../lib/meta-events';
+import {trackShopEvent} from '../lib/google-analytics.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { purchaseProps } from '../lib/store-props';
 import { money, storeRequest } from '../lib/catalog.mjs';
@@ -17,6 +18,7 @@ export function getServerSideProps(context) {
 }
 
 function showReceipt(id) {
+  sessionStorage.removeItem('quesec.previousPayment');
   sessionStorage.removeItem('quesec.pendingPayment');
   sessionStorage.removeItem('quesec.checkout');
   sessionStorage.removeItem('quesec.coupon');
@@ -38,6 +40,7 @@ export default function Checkout({purchase: initial}) {
   const gatewayProof=useRef(null);
   const [lastAttempt,setLastAttempt]=useState('');
   const [checking,setChecking]=useState(false);
+  const [statusMessage,setStatusMessage]=useState('');
   const [refreshCheck,setRefreshCheck]=useState(0);
   const total=purchase.subtotal-(purchase.coupon?.discount||0);
   const checkoutTracked = useRef(false);
@@ -45,6 +48,7 @@ export default function Checkout({purchase: initial}) {
     if (checkoutTracked.current || !purchase.couponReady || purchase.error || !purchase.items.length ||
         new URLSearchParams(location.search).has('payment') || sessionStorage.getItem('quesec.pendingPayment')) return;
     checkoutTracked.current = true;
+    trackShopEvent('begin_checkout', purchase.items, total);
     trackActivity('InitiateCheckout', {...itemData(purchase.items,total),
       num_items:purchase.items.reduce((sum,item)=>sum+item.qty,0)}, {coupon:purchase.coupon?.code});
   }, [purchase, total]);
@@ -55,32 +59,52 @@ export default function Checkout({purchase: initial}) {
     ? payment === 'semi' ? `Pay ${money(advance)}` : `Pay ${money(total)} with ${gatewayName}`
     : total === 0 ? 'Place order' : 'Place COD order';
   useEffect(()=>{
+    setLastAttempt(sessionStorage.getItem('quesec.previousPayment') || '');
     const returning=new URLSearchParams(location.search).get('payment') || sessionStorage.getItem('quesec.pendingPayment');
     if(returning && /^[a-f0-9]{24}$/.test(returning))setAttempt(returning);
   },[]);
   useEffect(()=>{
     if(!attempt)return;
-    let active=true,timer,tries=0;
+    let active=true;
+    const controller=new AbortController();
+    const deadline=setTimeout(()=>controller.abort(),12000);
+    setStatusMessage('');
     setChecking(true);
     async function verify(){
       try{
-        const result=await storeRequest('payments/check',{id:attempt,proof:gatewayProof.current?.id===attempt?gatewayProof.current.proof:undefined});
+        const result=await storeRequest('payments/check',{id:attempt,proof:gatewayProof.current?.id===attempt?gatewayProof.current.proof:undefined},controller.signal);
         if(!active)return;
         if(result.status==='paid'){
           showReceipt(result.receipt);return;
         }
         if(result.status==='failed'){
+          sessionStorage.removeItem('quesec.previousPayment');
           sessionStorage.removeItem('quesec.pendingPayment');
           sessionStorage.removeItem('quesec.checkout');
           location.replace('/checkout/failed');return;
         }
-        if(++tries<5){timer=setTimeout(verify,3000);return}
-        setError('Payment is awaiting confirmation. If money was debited, check its status before paying again.');
-      }catch(err){if(active)setError(err.message)}
-      if(active)setChecking(false);
+        setStatusMessage('The gateway has not confirmed this payment yet.');
+      }catch{
+        if(active)setStatusMessage('We could not confirm the payment. You can check its status again.');
+      }finally{
+        clearTimeout(deadline);
+        if(active)setChecking(false);
+      }
     }
-    verify();return ()=>{active=false;clearTimeout(timer)};
+    verify();
+    return ()=>{active=false;clearTimeout(deadline);controller.abort()};
   },[attempt,refreshCheck]);
+  function resumeCheckout(){
+    sessionStorage.setItem('quesec.previousPayment',attempt);
+    sessionStorage.removeItem('quesec.pendingPayment');
+    const url=new URL(location.href);
+    url.searchParams.delete('payment');
+    window.history.replaceState(window.history.state,'',url);
+    setLastAttempt(attempt);
+    setAttempt('');
+    setChecking(false);
+    setError('');
+  }
   const hasItems = purchase.items.length > 0;
   useEffect(() => {
     if (initial || !hasItems) return;
@@ -107,7 +131,7 @@ export default function Checkout({purchase: initial}) {
     requestAnimationFrame(() => editButton.current?.focus());
   }
   async function placeOrder() {
-    if ((account && account!==address?.email) || lock.current || !purchase.ready || !purchase.couponReady || !address) return;
+    if (attempt || (account && account!==address?.email) || lock.current || !purchase.ready || !purchase.couponReady || !address) return;
     lock.current = true;
     setBusy(true);
     setError('');
@@ -136,6 +160,7 @@ export default function Checkout({purchase: initial}) {
         if(outcome==='failed')setAttempt(started.id);
         if(outcome?.proof){gatewayProof.current={id:started.id,proof:outcome.proof};setAttempt(started.id)}
         if(outcome==='dismissed'){
+          sessionStorage.setItem('quesec.previousPayment',started.id);
           sessionStorage.removeItem('quesec.pendingPayment');
           setError('Payment window closed. Check your payment status if money was debited.');
           setLastAttempt(started.id);
@@ -156,15 +181,7 @@ export default function Checkout({purchase: initial}) {
     }
   }
   let body;
-  if(attempt)body=<section className="purchase-card">
-    <h2>Payment status</h2><p role="status">{checking?'Checking your payment…':error}</p>
-    <button className="primary" disabled={checking} onClick={()=>setRefreshCheck(v=>v+1)}>Check status</button>
-    {!checking && <button className="textbtn" onClick={()=>{
-      sessionStorage.removeItem('quesec.pendingPayment');window.history.replaceState(window.history.state,'','/checkout');
-      setLastAttempt(attempt);setAttempt('');setError('');
-    }}>Return to checkout</button>}
-  </section>;
-  else if (purchase.error || loadError || !purchase.ready || !hasItems || address === undefined)
+  if (purchase.error || loadError || !purchase.ready || !hasItems || address === undefined)
     body = <PurchaseStatus error={purchase.error || loadError} empty={!!purchase.cart && !hasItems} />;
   else
     body = (
@@ -196,13 +213,12 @@ export default function Checkout({purchase: initial}) {
             <OrderSummary purchase={purchase} showItems>
               {payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
               <p className="checkout-consent">By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-              <button className="primary wide" disabled={busy || !purchase.couponReady} onClick={placeOrder}>
+              <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
                 {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
               </button>
               <p id="orderError" role="alert">
                 {error}
               </p>
-              {lastAttempt && <button className="textbtn" onClick={()=>setAttempt(lastAttempt)}>Check previous payment</button>}
               {error && (
                 <a className="textbtn" href="/checkout">
                   Reload checkout
@@ -219,6 +235,15 @@ export default function Checkout({purchase: initial}) {
     );
   return (
     <PurchaseLayout checkout>
+      {attempt ? <section className="purchase-card checkout-recovery">
+        <h2>Payment status</h2>
+        <p role="status">{checking || !statusMessage ? 'Checking your payment…' : statusMessage}</p>
+        <p>If money was debited, check the status before placing another order.</p>
+        <div>
+          <button className="primary" onClick={resumeCheckout}>Return to checkout</button>
+          <button className="textbtn" disabled={checking} onClick={()=>setRefreshCheck(v=>v+1)}>Check status</button>
+        </div>
+      </section> : lastAttempt && <button className="textbtn" onClick={()=>setAttempt(lastAttempt)}>Check previous payment</button>}
       {body}
     </PurchaseLayout>
   );

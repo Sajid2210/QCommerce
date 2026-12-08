@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { storeSeo } from '../lib/seo.mjs';
 import {rememberAdClick} from '../lib/meta-events';
+import {startGoogleAnalytics} from '../lib/google-analytics.mjs';
 import Head from 'next/head';
 import { Storefront } from '../components/Storefront';
 export default function App({ Component, pageProps }) {
   const router = useRouter();
   const seo = storeSeo(router.pathname, pageProps);
   useEffect(() => {
+    startGoogleAnalytics();
     rememberAdClick();
     let previousPath = window.location.pathname;
     function trackPageView() {
