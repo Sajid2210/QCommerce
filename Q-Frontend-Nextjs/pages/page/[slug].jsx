@@ -43,11 +43,64 @@ function Refunds() {
     <h2>If Kai Trading cancels</h2>
     <p>If we cancel because stock is unavailable, the listed price was entered incorrectly, or another fulfilment issue prevents us from supplying the order, we will explain the reason and refund everything we collected. Kai Trading bears the applicable shipping costs in this case. This also applies if you decline an alternative offered after we discover an inventory or pricing error.</p>
     <h2>If a part arrives damaged in transit</h2>
-    <p>Please contact us within five days of delivery. Tell us which part is damaged and describe what you found. If available, photos of the part, packaging and shipping label help us identify the correct replacement. We will arrange a replacement for the part damaged in transit. Avoid riding the bicycle if the damage could affect safe use.</p>
+    <p>Please contact us within five days of delivery. Tell us which part is damaged and describe what you found. If available, photos of the part, packaging and shipping label help us identify the correct replacement. We will arrange a replacement for the damaged part or complete product, as appropriate, at no additional cost for verified transit damage. See our <a href="/page/warranty-policy">Warranty Policy</a> for coverage details. Avoid riding the bicycle if the damage could affect safe use.</p>
     <h2>If we sent the wrong parcel</h2>
     <p>Contact us within five days of delivery with your order number, the item you ordered and the item you received. We will arrange to ship the correct parcel and explain what to do with the one delivered in error. Please get our instructions before sending it back so the return can be matched to your order.</p>
     <h2>Following up on a refund or replacement</h2>
     <p>To check progress, <ContactLink /> with your order number and the date of your request. For a payment query, include the transaction reference if available. We can check the amount and status for that transaction. The five-day reporting window helps us investigate delivery problems promptly. Your rights under applicable consumer law continue to apply.</p>
+  </>;
+}
+
+function WarrantyIcon({ type }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {type === 'frame' ? <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></> : <><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></>}
+  </svg>;
+}
+
+function Warranty() {
+  return <>
+    <p className="warranty-intro">Ride with confidence. Quesec Rides, operated by Kai Trading, stands behind the quality of its products and is here to help if something goes wrong.</p>
+    <div className="warranty-benefits">
+      <div className="warranty-benefit">
+        <span className="warranty-icon"><WarrantyIcon type="frame" /></span>
+        <div><h2>1 Year Frame Warranty</h2><p>Manufacturing defects in bicycle frames.</p></div>
+      </div>
+      <div className="warranty-benefit">
+        <span className="warranty-icon"><WarrantyIcon type="transit" /></span>
+        <div><h2>Free Replacement</h2><p>Products damaged during courier delivery.</p></div>
+      </div>
+    </div>
+    <h2>1. One-year bicycle frame warranty</h2>
+    <p>Every bicycle purchased from Quesec Rides includes a one-year warranty on the bicycle frame, starting from the date of delivery. It covers manufacturing defects, including structural and welding defects, under normal use.</p>
+    <p>If a covered defect is identified during the warranty period, we will arrange a replacement of the defective frame after verification. Stop riding the bicycle if a suspected defect could affect safe use.</p>
+    <h2>2. Courier and transit damage protection</h2>
+    <p>All products purchased through Quesec Rides, including bicycles, parts and accessories, are protected against damage during courier transportation. For verified transit damage, we will replace the damaged part or the complete product, as appropriate, at no additional cost.</p>
+    <p>Please report transit damage within five days of delivery, in line with our <a href="/page/refund-policy">Refund Policy</a>. Keep the original packaging if possible. Photos of the damage, packaging and shipping label, or an unboxing video if available, help us verify the claim.</p>
+    <h2>3. Frame warranty exclusions</h2>
+    <p>The one-year bicycle frame warranty does not cover:</p>
+    <ul className="warranty-exclusions">
+      <li>Damage from accidents, falls or misuse.</li>
+      <li>Normal wear and tear or cosmetic damage caused after delivery.</li>
+      <li>Damage resulting from improper assembly or unauthorised modifications.</li>
+      <li>Tyres, tubes, brakes, gears, chains and other non-frame components under this frame warranty.</li>
+    </ul>
+    <p>These exclusions do not affect valid transit damage claims or rights under applicable consumer law.</p>
+    <h2>4. How to claim your warranty</h2>
+    <ol className="warranty-steps">
+      <li><strong>Contact us</strong><p>Share your order number or purchase invoice and product name or model.</p></li>
+      <li><strong>Describe the issue</strong><p>Tell us what happened and share photographs or videos of the damage, if available.</p></li>
+      <li><strong>Get replacement assistance</strong><p>Our team will review your claim and help arrange the applicable replacement after verification.</p></li>
+    </ol>
+    <section className="warranty-support" aria-labelledby="warranty-support-title">
+      <div>
+        <h2 id="warranty-support-title">5. Contact warranty support</h2>
+        <p>Quesec Rides – Kai Trading</p>
+        <p>Phone: <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
+        <p>See our <a href="/page/contact-us">Contact Us page</a> for business and support details.</p>
+      </div>
+      <a className="warranty-support-action" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>
+    </section>
+    <p className="warranty-note">This policy applies alongside our <a href="/page/terms-and-conditions">Terms and Conditions</a>, <a href="/page/refund-policy">Refund Policy</a> and your rights under applicable Indian consumer law.</p>
   </>;
 }
 
@@ -105,11 +158,14 @@ function Contact() {
   </>;
 }
 
-const sections = { 'about-us': About, 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'contact-us': Contact };
+const sections = { 'about-us': About, 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'warranty-policy': Warranty, 'contact-us': Contact };
 export default function StorePage({ slug }) {
   const Section = sections[slug];
-  return <main className="store-policy">
-    <Head><title>{storePages[slug]} | Quesec Rides</title></Head>
+  return <main className={slug === 'warranty-policy' ? 'store-policy store-warranty' : 'store-policy'}>
+    <Head>
+      <title>{storePages[slug]} | Quesec Rides</title>
+      {slug === 'warranty-policy' && <meta name="description" content="Quesec Rides offers a one-year bicycle frame warranty and free replacement for verified courier damage. Learn how to claim your warranty." />}
+    </Head>
     <h1>{storePages[slug]}</h1>
     <Section />
   </main>;
