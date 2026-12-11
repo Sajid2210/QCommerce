@@ -58,7 +58,7 @@ export function Benefits() {
               <path d="m8.5 11.5 2.5 2.5 4.5-5" />
             </svg>
           </span>
-          Lifetime Frame Warranty
+          1 Year Frame Warranty
         </li>
         <li>
           <span>
