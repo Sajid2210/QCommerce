@@ -1,5 +1,31 @@
-import { contactPhone } from '../lib/company.mjs';
+import { contactPhone, contactEmail } from '../lib/company.mjs';
 import BusinessLocation from './BusinessLocation';
+
+function ContactDetails() {
+  return (
+    <dl>
+      <div>
+        <dt>
+          <span className="contact-visually-hidden">Phone</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z" />
+          </svg>
+        </dt>
+        <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
+      </div>
+      <div>
+        <dt>
+          <span className="contact-visually-hidden">Email</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3 7 9 6 9-6" />
+          </svg>
+        </dt>
+        <dd><a href={'mailto:' + contactEmail}>{contactEmail}</a></dd>
+      </div>
+    </dl>
+  );
+}
 
 export default function StoreInfo({ showBusinessLocation = false } = {}) {
   return (
@@ -10,32 +36,17 @@ export default function StoreInfo({ showBusinessLocation = false } = {}) {
           <article className="contact-card">
             <h3>Need help choosing a bike?</h3>
             <p>Tell us where you ride and your budget. We will help you narrow down the options.</p>
-            <dl>
-              <div>
-                <dt>Phone</dt>
-                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
-              </div>
-            </dl>
+            <ContactDetails />
           </article>
           <article className="contact-card">
             <h3>Wholesale enquiries</h3>
             <p>Get in touch about bulk quantities, dealer pricing and availability.</p>
-            <dl>
-              <div>
-                <dt>Phone</dt>
-                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
-              </div>
-            </dl>
+            <ContactDetails />
           </article>
           <article className="contact-card">
             <h3>Order support</h3>
             <p>Have a question about an order? Keep your order reference handy when contacting us.</p>
-            <dl>
-              <div>
-                <dt>Phone</dt>
-                <dd><a href={'tel:' + contactPhone.replace(/-/g, '')}>{contactPhone}</a></dd>
-              </div>
-            </dl>
+            <ContactDetails />
           </article>
         </div>
       </section>

@@ -1,5 +1,6 @@
 export const whatsappUrl = 'https://wa.me/917046624986';
 export const contactPhone = '+91-7043464986';
+export const contactEmail = 'support@quesecrides.com';
 
 export const businessAddressLines = [
   'A-11, Ghayal Compound,',
