@@ -216,7 +216,7 @@ body:has(#shopMenu[open]){overflow:hidden}
 }
 
 .category-shelf{--shelf-space:clamp(16px,2vw,28px);padding:var(--shelf-space) clamp(16px,5vw,96px)}
-.featured,.category-shelf,.category-campaign,.blog-shelf,.contact-section,.why-quesec{background:linear-gradient(var(--bg-page),var(--bg-surface))}
+.featured,.category-shelf,.category-campaign,.blog-shelf,.contact-section,.business-location,.why-quesec{background:linear-gradient(var(--bg-page),var(--bg-surface))}
 .shelf-head{text-align:center;margin-bottom:calc(var(--shelf-space) - 4px)}
 .shelf-head h2{font:var(--type-h2);color:var(--text-heading);margin:0}
 .shelf-rail{--gap:16px;position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * var(--gap))/4);gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:4px}
@@ -272,8 +272,8 @@ body:has(#shopMenu[open]){overflow:hidden}
 .blog-shelf .campaign-dots{margin-top:8px}
 @media(max-width:760px){.blog-rail{grid-auto-columns:100%;--gap:12px}}
 
-.contact-section{padding:clamp(24px,3.5vw,54px) 5vw}
-.contact-section h2{text-align:center;font:var(--type-h2);margin:0 0 22px}
+.contact-section,.business-location{padding:clamp(24px,3.5vw,54px) 5vw}
+.contact-section h2,.business-location h2{text-align:center;font:var(--type-h2);margin:0 0 22px}
 .contact-cards{max-width:1320px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .contact-card{display:flex;flex-direction:column;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:12px;padding:clamp(18px,2vw,30px)}
 .contact-card h3{font:var(--type-h3);margin:0}
@@ -284,6 +284,28 @@ body:has(#shopMenu[open]){overflow:hidden}
 .contact-card dd{margin:0;color:var(--text-muted);overflow-wrap:anywhere}
 .contact-card dd a{color:var(--action-primary-hover);text-decoration:underline}
 @media(max-width:760px){.contact-cards{grid-template-columns:1fr;gap:12px}}
+
+/* Homepage business location: uses the existing Carbon Performance tokens. */
+.business-location-card{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);gap:clamp(18px,3vw,36px);align-items:center;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:12px;padding:clamp(18px,2vw,30px)}
+.business-location-details{min-width:0}
+.business-location-details h3{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.business-location-details svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.business-location-details h3 svg{color:var(--action-primary)}
+.business-location-address,.footer-business-address{font-style:normal;overflow-wrap:anywhere}
+.business-location-address span,.footer-business-address span{display:block}
+.business-location-phone{display:flex;align-items:center;gap:10px;margin:16px 0 18px;font:var(--type-body)}
+.business-location-phone svg{color:var(--action-primary)}
+.business-location-phone a{color:var(--action-primary-hover);text-decoration:underline;text-underline-offset:3px}
+.business-location-directions{gap:9px;min-height:48px}
+.business-location-directions svg{width:19px;height:19px}
+.business-location-note{margin:12px 0 0;color:var(--text-muted);font:var(--type-body-small)}
+.business-location-map{min-width:0;overflow:hidden;background:var(--bg-page);border:1px solid var(--border-default);border-radius:8px}
+.business-location-map iframe{display:block;width:100%;height:300px;border:0}
+@media(max-width:760px){
+  .business-location-card{grid-template-columns:minmax(0,1fr);gap:16px}
+  .business-location-directions{width:100%}
+  .business-location-map iframe{height:220px}
+}
 
 .why-quesec{padding:clamp(24px,3.5vw,54px) 5vw}
 .why-quesec h2{margin:0 0 24px;text-align:center;font:var(--type-h2)}
@@ -689,6 +711,12 @@ footer button{color:inherit}
 .footer-payments,.footer-social{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
 .footer-payments :is(img,svg){display:block;width:58px;height:34px;padding:5px;background:white;border-radius:5px;box-sizing:border-box;object-fit:contain}
 .footer-social a{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgb(255 255 255 / .28);border-radius:50%;color:var(--text-inverse)}
+.footer-business-location{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:16px;text-align:center;border-top:1px solid rgb(255 255 255 / .18);padding:24px 0}
+.store-footer .footer-business-location h2{margin:0}
+.footer-business-address{font:var(--type-body-small)}
+.footer-business-location a{justify-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid rgb(255 255 255 / .28);border-radius:5px;color:var(--text-inverse);font:var(--type-button)}
+.footer-business-location a:hover{color:white}
+@media(max-width:760px){.footer-business-location{grid-template-columns:minmax(0,1fr);gap:10px;padding:24px 0}}
 .footer-legal{padding:16px 0;text-align:center}
 @media(max-width:800px){.footer-primary{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-secondary{grid-template-columns:1fr}.footer-primary,.footer-secondary{gap:24px;padding:24px 0}}
 @media(max-width:760px){
@@ -791,3 +819,9 @@ footer button{color:inherit}
  .featured .feature-image .product-photo{height:100%;object-fit:contain}
 }
 .featured>a.chip{display:inline-flex;align-items:center;justify-content:center;max-width:100%;white-space:normal}
+/* Hide Google Map on mobile devices */
+@media (max-width: 760px) {
+  .business-location-map {
+    display: none;
+  }
+}

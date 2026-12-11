@@ -1,5 +1,6 @@
 import Head from 'next/head';
-import { contactPhone, whatsappUrl } from '../../lib/company.mjs';
+import { contactPhone, whatsappUrl, businessDirectionsUrl } from '../../lib/company.mjs';
+import { BusinessAddress } from '../../components/BusinessLocation';
 import { storePages } from '../../lib/store-pages.mjs';
 import { storeProps } from '../../lib/store-props';
 
@@ -92,6 +93,10 @@ function Contact() {
       2nd Floor, Sy.No.-25 Plot-B/52, B/93, Shabri Nagar Society,<br />
       Bharimata Road, Katargam, Surat, Surat, Gujarat, 395004
     </p>
+    <h2>Business location</h2>
+    <BusinessAddress className="business-location-address" />
+    <p><a href={businessDirectionsUrl} target="_blank" rel="noopener noreferrer">Get Directions on Google Maps</a></p>
+    <p>Please call us to confirm the exact location before visiting.</p>
     <h2>Call or message us</h2>
     <p>Phone <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
     <p>WhatsApp <a href={whatsappUrl}>+91-7046624986</a></p>

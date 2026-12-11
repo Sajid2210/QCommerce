@@ -16,7 +16,7 @@ export default function HomeInfo({blogs}) {
         </ScrollRail>
         <a href="/blog">View all articles</a>
       </section>}
-      <StoreInfo/>
+      <StoreInfo showBusinessLocation />
     </>
   );
 }

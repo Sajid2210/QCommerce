@@ -1,6 +1,7 @@
 import { contactPhone } from '../lib/company.mjs';
+import BusinessLocation from './BusinessLocation';
 
-export default function StoreInfo() {
+export default function StoreInfo({ showBusinessLocation = false } = {}) {
   return (
     <>
       <section className="contact-section" aria-labelledby="contactTitle">
@@ -38,6 +39,7 @@ export default function StoreInfo() {
           </article>
         </div>
       </section>
+      {showBusinessLocation && <BusinessLocation />}
       <section className="why-quesec" aria-labelledby="whyTitle">
         <h2 id="whyTitle">Why Buy From Us?</h2>
         <ul>

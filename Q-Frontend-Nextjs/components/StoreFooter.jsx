@@ -1,5 +1,7 @@
 import { storePages } from '../lib/store-pages.mjs';
 import StoreLogo from './StoreLogo';
+import { BusinessAddress } from './BusinessLocation';
+import { businessDirectionsUrl } from '../lib/company.mjs';
 import { collectionPath, amazonUrl } from '../lib/catalog.mjs';
 
 const socials = [
@@ -51,6 +53,11 @@ export default function StoreFooter({ logos, categories, categoryIds = [], show 
         {Object.entries(storePages).map(([slug,title]) => <a key={slug} href={'/page/'+slug}>{title}</a>)}
       </FooterMenu>
     </div>
+    <section className="footer-business-location" aria-labelledby="footerBusinessLocationTitle">
+      <h2 id="footerBusinessLocationTitle">Business Address</h2>
+      <BusinessAddress className="footer-business-address" />
+      <a href={businessDirectionsUrl} target="_blank" rel="noopener noreferrer">Get Directions</a>
+    </section>
     <div className="footer-secondary">
       <section><h2>Available on Amazon</h2>
         <a className="footer-amazon" href={amazonUrl} target="_blank" rel="noopener noreferrer" aria-label="Shop Quesec Rides on Amazon">
