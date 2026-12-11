@@ -95,11 +95,24 @@ function Warranty() {
       <li><strong>Describe the issue</strong><p>Tell us what happened and share photographs or videos of the damage, if available.</p></li>
       <li><strong>Get replacement assistance</strong><p>Our team will review your claim and help arrange the applicable replacement after verification.</p></li>
     </ol>
+    <h2>5. After-Sales Service, Repair and Replacement</h2>
+    <p>For after-sales assistance, customers can contact Quesec Rides regarding product defects, repairs, replacement parts and general servicing enquiries.</p>
+    <h3>Service Request Process</h3>
+    <ol className="warranty-steps">
+      <li><strong>Contact our customer support team</strong><p>Share your order number, purchase invoice and product model.</p></li>
+      <li><strong>Describe the issue</strong><p>Provide relevant photographs or videos, if available.</p></li>
+      <li><strong>Get service assistance</strong><p>Our team will review the request and provide guidance on the available repair, replacement or servicing options.</p></li>
+      <li><strong>Warranty replacements</strong><p>Eligible warranty replacements will be handled in accordance with our Warranty Policy.</p></li>
+      <li><strong>Services outside warranty coverage</strong><p>Applicable charges, parts availability, transportation costs and estimated completion time will be communicated before proceeding.</p></li>
+    </ol>
+    <p>Please contact our support team before sending any product or component for repair or replacement.</p>
     <section className="warranty-support" aria-labelledby="warranty-support-title">
       <div>
-        <h2 id="warranty-support-title">5. Contact warranty support</h2>
+        <h2 id="warranty-support-title">6. Contact warranty and after-sales support</h2>
         <p>Quesec Rides – Kai Trading</p>
         <p>Phone: <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
+        <p>Email: <a href="mailto:support@quesecrides.com">support@quesecrides.com</a></p>
+        <p>WhatsApp: <a href={whatsappUrl}>+91-7046624986</a></p>
         <p>See our <a href="/page/contact-us">Contact Us page</a> for business and support details.</p>
       </div>
       <a className="warranty-support-action" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>
@@ -215,6 +228,9 @@ function Contact() {
     <p>Customers may send their enquiries via email or WhatsApp outside working hours. Our support team will respond during the next working day.</p>
     <h2>Help with an order</h2>
     <p>Have your order number handy. If you received the wrong parcel or a part was damaged in transit, please tell us within five days of delivery. See our <a href="/page/refund-policy">Refund Policy</a> for replacement and cancellation details.</p>
+    <h2>After-Sales &amp; Service Support</h2>
+    <p>For warranty claims, repair enquiries, replacement parts or servicing assistance, please contact our customer support team with your order number and product details.</p>
+    <p>For eligibility and further assistance, please refer to our <a href="/page/warranty-policy">Warranty Policy</a>.</p>
   </>;
 }
 
