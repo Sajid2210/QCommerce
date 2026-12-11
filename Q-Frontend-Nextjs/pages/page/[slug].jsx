@@ -106,6 +106,12 @@ function Warranty() {
       <li><strong>Services outside warranty coverage</strong><p>Applicable charges, parts availability, transportation costs and estimated completion time will be communicated before proceeding.</p></li>
     </ol>
     <p>Please contact our support team before sending any product or component for repair or replacement.</p>
+    <h3>Spare Parts Availability &amp; Service Assistance</h3>
+    <p>Customers can contact Quesec Rides for spare parts and replacement component enquiries for their bicycles and dirt bikes.</p>
+    <p>Spare parts availability depends on the product model, component compatibility and current stock.</p>
+    <p>To request a spare part, please share your product model, order number, required part name and photographs, if available.</p>
+    <p>Our support team will confirm the availability, compatibility, applicable charges and estimated delivery time before proceeding with your request.</p>
+    <p>Parts covered under a valid warranty claim will be handled in accordance with our Warranty Policy. Charges may apply to parts outside warranty coverage.</p>
     <section className="warranty-support" aria-labelledby="warranty-support-title">
       <div>
         <h2 id="warranty-support-title">6. Contact warranty and after-sales support</h2>
@@ -231,6 +237,12 @@ function Contact() {
     <h2>After-Sales &amp; Service Support</h2>
     <p>For warranty claims, repair enquiries, replacement parts or servicing assistance, please contact our customer support team with your order number and product details.</p>
     <p>For eligibility and further assistance, please refer to our <a href="/page/warranty-policy">Warranty Policy</a>.</p>
+    <h2>Spare Parts Assistance</h2>
+    <p>For spare parts availability, pricing, compatibility and replacement component enquiries, please contact our customer support team with your product model and required part details.</p>
+    <p><strong>Phone:</strong> <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
+    <p><strong>WhatsApp:</strong> <a href={whatsappUrl}>+91-7046624986</a></p>
+    <p><strong>Email:</strong> <a href="mailto:support@quesecrides.com">support@quesecrides.com</a></p>
+    <p>Spare parts are subject to availability and model compatibility.</p>
   </>;
 }
 
