@@ -26,7 +26,7 @@ function Terms() {
     <p>If we cancel, we will contact you using the details on your order, explain the reason and refund the full amount collected, including any semi-COD advance. If another model or a corrected price is available, you can decide whether to place a new order. A substitution or additional payment requires your agreement.</p>
     <h2>Payment and delivery</h2>
     <p>For semi cash on delivery, the advance is part of the order total. The balance shown at checkout is payable on delivery. If you are unsure how much remains due, give us your order reference before making a further payment.</p>
-    <p>We ship across India through Delhivery. Transit takes about four days on average after dispatch. The destination, courier serviceability and local conditions can affect delivery time. If the parcel is delayed or tracking shows an unexpected delivery status, contact us so we can check with the courier.</p>
+    <p>We ship across India through Delhivery. Transit takes about four days on average after dispatch. The destination, courier serviceability and local conditions can affect delivery time. If the parcel is delayed or tracking shows an unexpected delivery status, contact us so we can check with the courier. Read our <a href="/page/shipping-policy">Shipping Policy</a> for delivery and tracking information.</p>
     <h2>Problems with an order</h2>
     <p>Our <a href="/page/refund-policy">Refund Policy</a> explains customer cancellations, shipping charges, transit damage and wrong parcels. For help, <ContactLink /> with your order number. These terms apply alongside your rights under applicable Indian consumer law.</p>
   </>;
@@ -104,6 +104,57 @@ function Warranty() {
   </>;
 }
 
+function ShippingIcon({ type }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {type === 'truck' ? <><path d="M3 5h12v12H3zM15 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></> : <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>}
+  </svg>;
+}
+
+function Shipping() {
+  return <>
+    <p className="warranty-intro">From our store to your door. Quesec Rides, operated by Kai Trading, ships bicycles, parts and accessories across India through Delhivery, subject to courier serviceability.</p>
+    <div className="warranty-benefits">
+      <div className="warranty-benefit">
+        <span className="warranty-icon"><ShippingIcon type="truck" /></span>
+        <div><h2>Pan-India Shipping</h2><p>Delivery through Delhivery to serviceable PIN codes.</p></div>
+      </div>
+      <div className="warranty-benefit">
+        <span className="warranty-icon"><ShippingIcon type="clock" /></span>
+        <div><h2>Approx. 4 Days</h2><p>Average transit time after dispatch, not a guaranteed delivery date.</p></div>
+      </div>
+    </div>
+    <h2>1. Shipping coverage and order processing</h2>
+    <p>We ship bicycles, parts and accessories to serviceable locations across India. Please provide a complete delivery address, correct PIN code and reachable phone number at checkout. Delivery availability depends on the destination and courier serviceability.</p>
+    <p>Dispatch timing depends on order confirmation, product availability and preparation of the parcel. If you need an update before dispatch, contact us with your order number.</p>
+    <h2>2. Estimated delivery time</h2>
+    <p>Transit takes about four days on average after the parcel has been dispatched through Delhivery. This estimate does not include order processing or packing time. The actual delivery time may vary depending on the destination, courier operations, public holidays, weather or local conditions.</p>
+    <h2>3. Shipping charges and payment</h2>
+    <p>Please review the final order total and any applicable delivery charges before confirming your purchase. For semi cash on delivery (semi-COD), the advance forms part of your order total and the remaining balance shown at checkout is payable on delivery.</p>
+    <h2>4. Order tracking and delivery assistance</h2>
+    <ol className="warranty-steps">
+      <li><strong>Keep your order number</strong><p>Save your order reference so we can identify your shipment.</p></li>
+      <li><strong>Check your shipment status</strong><p>Use your courier tracking details when available, or contact us for an update.</p></li>
+      <li><strong>Get delivery assistance</strong><p>Contact us if your parcel is delayed or tracking shows an unexpected status.</p></li>
+    </ol>
+    <h2>5. Address changes and cancellations</h2>
+    <p>If your address or phone number is incorrect, contact us promptly. Changes may not be possible once the parcel has been handed to Delhivery.</p>
+    <p>Customer-requested cancellations before dispatch receive a full refund. After dispatch, applicable shipping costs may be deducted from the payment received, subject to applicable law. If Kai Trading cancels an order, we refund the full amount collected and bear applicable shipping costs. See our <a href="/page/refund-policy">Refund Policy</a> for details.</p>
+    <h2>6. Damaged or incorrect deliveries</h2>
+    <p>If any product arrives damaged during courier transportation, report it within five days of delivery. For verified transit damage, we will arrange a replacement of the damaged part or complete product, as appropriate, at no additional cost. Keep the packaging if possible and share your order number and photographs or an unboxing video, if available.</p>
+    <p>If you receive the wrong parcel, please contact us within five days of delivery so we can arrange to ship the correct item. Please obtain our instructions before returning anything. Read our <a href="/page/warranty-policy">Warranty Policy</a> and <a href="/page/refund-policy">Refund Policy</a> for more information.</p>
+    <section className="warranty-support" aria-labelledby="shipping-support-title">
+      <div>
+        <h2 id="shipping-support-title">7. Contact shipping support</h2>
+        <p>Quesec Rides – Kai Trading</p>
+        <p>Phone: <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
+        <p>See our <a href="/page/contact-us">Contact Us page</a> for business and support details.</p>
+      </div>
+      <a className="warranty-support-action" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>
+    </section>
+    <p className="warranty-note">This policy applies alongside our <a href="/page/terms-and-conditions">Terms and Conditions</a>, <a href="/page/refund-policy">Refund Policy</a>, <a href="/page/warranty-policy">Warranty Policy</a> and your rights under applicable Indian consumer law.</p>
+  </>;
+}
+
 function Privacy() {
   return <>
     <p>Kai Trading operates Quesec Rides. This policy explains how information is used when you browse the store, place an order, post a review or ask us for help. You can also use our contact details to change how we use your phone number.</p>
@@ -158,13 +209,14 @@ function Contact() {
   </>;
 }
 
-const sections = { 'about-us': About, 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'warranty-policy': Warranty, 'contact-us': Contact };
+const sections = { 'about-us': About, 'terms-and-conditions': Terms, 'privacy-policy': Privacy, 'refund-policy': Refunds, 'warranty-policy': Warranty, 'shipping-policy': Shipping, 'contact-us': Contact };
 export default function StorePage({ slug }) {
   const Section = sections[slug];
-  return <main className={slug === 'warranty-policy' ? 'store-policy store-warranty' : 'store-policy'}>
+  return <main className={['warranty-policy', 'shipping-policy'].includes(slug) ? 'store-policy store-warranty' : 'store-policy'}>
     <Head>
       <title>{storePages[slug]} | Quesec Rides</title>
       {slug === 'warranty-policy' && <meta name="description" content="Quesec Rides offers a one-year bicycle frame warranty and free replacement for verified courier damage. Learn how to claim your warranty." />}
+      {slug === 'shipping-policy' && <meta name="description" content="Learn about Quesec Rides shipping across India through Delhivery, estimated delivery times, tracking and free replacement for verified transit damage." />}
     </Head>
     <h1>{storePages[slug]}</h1>
     <Section />
