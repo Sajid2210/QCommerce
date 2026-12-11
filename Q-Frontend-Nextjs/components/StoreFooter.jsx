@@ -5,9 +5,9 @@ import { businessDirectionsUrl } from '../lib/company.mjs';
 import { collectionPath, amazonUrl } from '../lib/catalog.mjs';
 
 const socials = [
-  ['Instagram', process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://www.instagram.com/explore/tags/quesecrides/'],
-  ['Facebook', process.env.NEXT_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/search/pages/?q=Quesec%20Rides'],
-  ['X (Twitter)', process.env.NEXT_PUBLIC_X_URL || 'https://x.com/search?q=Quesec%20Rides'],
+  ['Instagram', process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://www.instagram.com/quesecrides/'],
+  ['Facebook', process.env.NEXT_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/quesecrides/'],
+  ['X (Twitter)', process.env.NEXT_PUBLIC_X_URL || 'https://x.com/quesecrides'],
   ['YouTube', process.env.NEXT_PUBLIC_YOUTUBE_URL || 'https://www.youtube.com/results?search_query=Quesec+Rides'],
 ];
 

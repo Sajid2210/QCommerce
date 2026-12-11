@@ -25,6 +25,19 @@
 .portrait img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .designation { color: var(--action-primary-hover); font: var(--type-label); margin: 6px 0 0; }
 .intro { margin: 12px 0 0; max-width: 78ch; }
+/* Journey metrics follow the same container and section rhythm as the About page. */
+.metrics { text-align: center; }
+.metrics .kicker { justify-content: center; }
+.metrics .intro { margin-inline: auto; }
+.metricsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 20px 0 0; padding: 0; list-style: none; }
+.metricCard { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 168px; padding: 20px 12px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; }
+.metricIcon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; color: var(--action-primary-hover); background: var(--state-selected-bg); border-radius: 8px; }
+.metricIcon svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.metricNumber, .metricWord { display: block; max-width: 100%; overflow-wrap: anywhere; color: var(--text-heading); font: 700 2.75rem/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
+.metricWord { font-size: 2rem; line-height: 1.2; }
+.metricLabel { margin-top: 6px; font: 700 1rem/1.35 var(--font-ui); }
+.metricDetail { margin: 6px 0 0; color: var(--text-muted); font: var(--type-body-small); }
+.metricsNote { margin: 12px 0 0; color: var(--text-muted); font: var(--type-body-small); }
 .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 20px 0 0; padding: 0; list-style: none; }
 .card { min-width: 0; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 8px; padding: clamp(16px, 2vw, 24px); }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--action-primary-hover); background: var(--state-selected-bg); margin-bottom: 14px; }
@@ -41,6 +54,7 @@
 .secondary { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; border: 1px solid var(--text-inverse-muted); border-radius: 5px; padding: 0 24px; font: var(--type-button); color: var(--text-inverse); }
 .callout a:focus-visible { outline-color: var(--text-inverse); }
 @media (max-width: 900px) {
+  .metricsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .callout { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 767px) {
@@ -51,6 +65,14 @@
   .story, .founder { grid-template-columns: minmax(0,1fr); gap: 20px; }
   .founder { padding: 16px; }
   .portrait { max-width: 360px; }
+  .metricsGrid { margin-top: 16px; }
+  .metricCard { min-height: 148px; padding: 14px 8px; }
+  .metricIcon { width: 36px; height: 36px; margin-bottom: 6px; }
+  .metricIcon svg { width: 26px; height: 26px; }
+  .metricNumber { font-size: 1.875rem; }
+  .metricWord { font-size: 1.5rem; }
+  .metricLabel { font-size: .8125rem; }
+  .metricDetail { font-size: .75rem; }
   .cards { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 16px; }
   .actions { display: grid; width: 100%; }
   .callout { gap: 18px; }

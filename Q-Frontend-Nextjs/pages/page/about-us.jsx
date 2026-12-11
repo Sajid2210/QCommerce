@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import BusinessLocation from '../../components/BusinessLocation';
 import { storeProps } from '../../lib/store-props';
+import { getAboutMetrics } from '../../lib/about-metrics.mjs';
 import styles from '../../styles/AboutUs.module.css';
 
 export function getServerSideProps(context) {
@@ -12,6 +13,9 @@ const icons = {
   box: 'M3 7 12 3l9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M7.5 5l9 4',
   support: 'M3 13v-2a9 9 0 0 1 18 0v2m-18 0v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2Zm-2 5c0 2-2 3-5 3h-2',
   people: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+  calendar: 'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M8 15l3 3 5-5',
+  location: 'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  truck: 'M3 5h12v12H3zM15 9h4l3 4v4h-7M9 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   shield: 'M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-4Zm-4 9 3 3 5-6',
 };
 const team = [
@@ -32,6 +36,24 @@ function Cards({items}) {
       <h3>{item.title}</h3><p>{item.text}</p>
     </li>)}
   </ul>;
+}
+
+function JourneyMetrics() {
+  const { items, updatedLabel } = getAboutMetrics();
+  return <section className={styles.metrics} aria-labelledby="about-metrics">
+    <p className={styles.kicker}>BUILT ON TRUST. DRIVEN BY PASSION.</p>
+    <h2 id="about-metrics">Our journey in numbers</h2>
+    <p className={styles.intro}>Real riders. Real milestones. A growing journey.</p>
+    <ul className={styles.metricsGrid}>
+      {items.map(item => <li className={styles.metricCard} key={item.id}>
+        <span className={styles.metricIcon}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={icons[item.icon]} /></svg></span>
+        <strong className={item.numeric ? styles.metricNumber : styles.metricWord}>{item.value}</strong>
+        <h3 className={styles.metricLabel}>{item.label}</h3>
+        <p className={styles.metricDetail}>{item.detail}</p>
+      </li>)}
+    </ul>
+    {updatedLabel && <p className={styles.metricsNote}>Customer and delivery figures as of {updatedLabel}.</p>}
+  </section>;
 }
 
 export default function AboutUs() {
@@ -65,6 +87,8 @@ export default function AboutUs() {
           <div><strong>Kai Trading</strong><span>The business behind Quesec Rides</span></div>
         </aside>
       </section>
+
+      <JourneyMetrics />
 
       <section className={styles.founder} aria-labelledby="about-founder">
         <figure className={styles.portrait}>
