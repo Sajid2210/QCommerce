@@ -208,6 +208,11 @@ function Contact() {
     <h2>Call or message us</h2>
     <p>Phone <a href={'tel:'+contactPhone.replace(/-/g,'')}>{contactPhone}</a></p>
     <p>WhatsApp <a href={whatsappUrl}>+91-7046624986</a></p>
+    <h2>Customer Support Hours</h2>
+    <p><strong>Working Days:</strong> Monday to Saturday</p>
+    <p><strong>Support Timings:</strong> 10:00 AM to 7:00 PM (IST)</p>
+    <p><strong>Closed:</strong> Sundays and public holidays.</p>
+    <p>Customers may send their enquiries via email or WhatsApp outside working hours. Our support team will respond during the next working day.</p>
     <h2>Help with an order</h2>
     <p>Have your order number handy. If you received the wrong parcel or a part was damaged in transit, please tell us within five days of delivery. See our <a href="/page/refund-policy">Refund Policy</a> for replacement and cancellation details.</p>
   </>;
