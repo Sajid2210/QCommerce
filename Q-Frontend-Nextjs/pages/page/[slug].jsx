@@ -40,6 +40,10 @@ function Refunds() {
     <h2>If you cancel after dispatch</h2>
     <p>Once Delhivery has the parcel, shipping costs may already have been incurred. For a customer-requested cancellation after dispatch, we deduct the applicable shipping cost from the payment received and refund the balance, subject to applicable law. We will explain the amount paid, shipping deduction and resulting refund for your shipment.</p>
     <p>The same calculation applies to a semi-COD advance. Only money already collected enters the refund calculation. If a parcel is on its way and you wish to cancel, contact us with the tracking or order number so we can coordinate with Delhivery.</p>
+    <h2>Refund Processing Timeline</h2>
+    <p>Eligible refunds, including semi-COD advance payments, will be initiated within 2–3 business days of cancellation confirmation or refund approval.</p>
+    <p>Once initiated, the refund is expected to be credited to the customer's original payment method or verified bank account within 5–7 business days, depending on the bank or payment service provider.</p>
+    <p>If you have not received your refund within the stated timeframe, please contact us at support@quesecrides.com or +91-7043464986 with your order reference.</p>
     <h2>If Kai Trading cancels</h2>
     <p>If we cancel because stock is unavailable, the listed price was entered incorrectly, or another fulfilment issue prevents us from supplying the order, we will explain the reason and refund everything we collected. Kai Trading bears the applicable shipping costs in this case. This also applies if you decline an alternative offered after we discover an inventory or pricing error.</p>
     <h2>If a part arrives damaged in transit</h2>
