@@ -5,7 +5,6 @@ const methods = {
   payu: 'PayU',
   razorpay: 'Razorpay',
   semi: 'Semi cash on delivery',
-  cod: 'Cash on delivery',
 };
 
 export default function PaymentOptions({ selected, onChange, busy, advance, balance }) {
@@ -40,7 +39,6 @@ export default function PaymentOptions({ selected, onChange, busy, advance, bala
         {radio('semi')} <span>Semi cash on delivery</span>
         {selected === 'semi' && <small>Pay 20% ({money(advance)}) now with PayU and {money(balance)} on delivery.</small>}
       </label>
-      <label className="payment-choice standard-cod">{radio('cod')} Cash on delivery</label>
     </fieldset>
   );
 }

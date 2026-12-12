@@ -35,7 +35,7 @@ export default function Checkout({purchase: initial}) {
     [busy, setBusy] = useState(false);
   const lock = useRef(false),
     editButton = useRef(null);
-  const [payment, setPayment] = useState('cod');
+  const [payment, setPayment] = useState('semi');
   const [attempt,setAttempt]=useState('');
   const gatewayProof=useRef(null);
   const [lastAttempt,setLastAttempt]=useState('');
@@ -53,11 +53,11 @@ export default function Checkout({purchase: initial}) {
       num_items:purchase.items.reduce((sum,item)=>sum+item.qty,0)}, {coupon:purchase.coupon?.code});
   }, [purchase, total]);
   const advance=Math.round(total*20)/100;
-  const onlinePayment = payment !== 'cod' && total > 0;
+  const onlinePayment = total > 0;
   const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay'}[payment];
   const orderLabel = onlinePayment
     ? payment === 'semi' ? `Pay ${money(advance)}` : `Pay ${money(total)} with ${gatewayName}`
-    : total === 0 ? 'Place order' : 'Place COD order';
+    : 'Place order';
   useEffect(()=>{
     setLastAttempt(sessionStorage.getItem('quesec.previousPayment') || '');
     const returning=new URLSearchParams(location.search).get('payment') || sessionStorage.getItem('quesec.pendingPayment');
@@ -206,12 +206,12 @@ export default function Checkout({purchase: initial}) {
                 <div className="delivery-contact-line">{[address.phone, address.email].filter(Boolean).join(' - ')}</div>
               </address>
             </section>
-            <PaymentOptions advance={advance} balance={total-advance} selected={payment} busy={busy} onChange={setPayment} />
+            {onlinePayment && <PaymentOptions advance={advance} balance={total-advance} selected={payment} busy={busy} onChange={setPayment} />}
             </div>
             <div className="checkout-sidebar">
             <CartCoupons purchase={purchase} busy={busy} collapsible />
             <OrderSummary purchase={purchase} showItems>
-              {payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
+              {onlinePayment && payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
               <p className="checkout-consent">By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
                 {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
