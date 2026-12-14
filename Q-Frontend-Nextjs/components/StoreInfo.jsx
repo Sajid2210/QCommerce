@@ -52,40 +52,57 @@ export default function StoreInfo({ showBusinessLocation = false } = {}) {
       </section>
       {showBusinessLocation && <BusinessLocation />}
       <section className="why-quesec" aria-labelledby="whyTitle">
-        <h2 id="whyTitle">Why Buy From Us?</h2>
+        <h2 id="whyTitle">Why Shop With Quesec Rides?</h2>
         <ul>
           <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="5" cy="16" r="4" />
-              <circle cx="19" cy="16" r="4" />
-              <path d="m5 16 5-9 5 9H5m5-9h6l3 9M8 7h4m3-3h3" />
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 18H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13H9m7-10h3l3 4v5a1 1 0 0 1-1 1h-1m-4 0h-1" />
+              <circle cx="7" cy="18" r="2" />
+              <circle cx="18" cy="18" r="2" />
             </svg>
-            <h3>Find your kind of bike</h3>
-            <p>Browse by terrain and check wheel size, gearing and other specs before you choose.</p>
+            <h3>Pan India Delivery</h3>
+            <p>Reliable shipping</p>
           </li>
           <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 3h8l10 10-8 8L3 11Z" />
-              <circle cx="7.5" cy="7.5" r="1" />
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 22c5-2 9-5 9-11V5l-9-3-9 3v6c0 6 4 9 9 11Z" />
+              <path d="m9 12 2 2 4-4" />
             </svg>
-            <h3>See the price upfront</h3>
-            <p>See the selling price and any savings against MRP on featured bikes.</p>
+            <h3>Secure Payments</h3>
+            <p>Safe checkout</p>
           </li>
           <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10" />
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m12 2 9 5-9 5-9-5 9-5Zm-9 5v10l9 5v-10m9-5v5M7.5 4.5l9 5v4" />
+              <path d="m15 18 2.5 2.5L22 16" />
             </svg>
-            <h3>Check stock before you order</h3>
-            <p>Open a product to see how many units are available.</p>
+            <h3>Quality Checked</h3>
+            <p>Before dispatch</p>
           </li>
           <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <circle cx="12" cy="12" r="3" />
-              <path d="M5 12h1m12 0h1" />
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M20 8V5a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15a2 2 0 0 1 2 2v1m0 5v2a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6" />
+              <path d="M22 12h-5a2.5 2.5 0 0 0 0 5h5v-5Z" />
             </svg>
-            <h3>Pay on delivery</h3>
-            <p>Choose your bike online and pay in cash when your order arrives.</p>
+            <h3>Transparent Pricing</h3>
+            <p>No unexpected charges</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 14v-2a9 9 0 0 1 18 0v2" />
+              <rect x="3" y="12" width="5" height="9" rx="2" />
+              <rect x="16" y="12" width="5" height="9" rx="2" />
+            </svg>
+            <h3>After-Sales Support</h3>
+            <p>Real customer assistance</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            <h3>Warranty Support</h3>
+            <p>Clear warranty terms</p>
           </li>
         </ul>
       </section>
