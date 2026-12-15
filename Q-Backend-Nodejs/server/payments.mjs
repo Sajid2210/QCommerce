@@ -37,7 +37,7 @@ export function paymentService(db,quote,record,gateway){
       if(completed)return {receipt:completed.id};
       const snapshot=await db.transaction(sql=>quote(sql,cart,body,token));
       const amount=Math.round(snapshot.total*(method==='semi'?20:100));
-      if(!amount)fail(400,'Nothing is payable online. Place this order with cash on delivery.');
+      if(!amount)fail(400,'Nothing is payable online. Return to checkout to place your order.');
       const readExisting=async sql=>{
         const [row]=await sql('SELECT * FROM payment_attempts WHERE cart=? AND request_key=? AND method=?',[cart,requestKey,method]);
         if(!row)return null;

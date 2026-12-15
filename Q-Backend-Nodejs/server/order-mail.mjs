@@ -1,5 +1,7 @@
 import {sendStoreEmail} from './mail.mjs';
 
+export const leadEmailDelayMs=10*60_000;
+
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0});
 
 function confirmation(order){
@@ -53,7 +55,8 @@ async function dispatchQueue(db,send,now,queue,format,keyPrefix,label){
 export async function dispatchOrderEmails(db,send=sendStoreEmail,now=Date.now){
   await dispatchQueue(db,send,now,'order_email_queue',confirmation,'order-confirmation','Order confirmation');
   await dispatchQueue(db,send,now,'owner_email_queue',ownerNotification,'owner-notification','Owner notification');
-  const leads=await db.sql('SELECT id FROM lead_mail WHERE next_attempt<=? AND attempts<8 ORDER BY next_attempt LIMIT 10',[now()]);
+  const leads=await db.sql(`SELECT m.id FROM lead_mail m JOIN checkout_leads l ON l.id=m.id
+    WHERE m.next_attempt<=? AND m.attempts<8 AND l.name<>'' ORDER BY m.next_attempt LIMIT 10`,[now()]);
   for(const {id} of leads){
     const [job]=await db.sql('UPDATE lead_mail SET attempts=attempts+1,next_attempt=? WHERE id=? AND next_attempt<=? AND attempts<8 RETURNING attempts,body',[now()+60000,id,now()]);
     if(!job)continue;

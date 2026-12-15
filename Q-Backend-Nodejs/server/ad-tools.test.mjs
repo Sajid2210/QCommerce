@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {initialize,sqlite} from './database.mjs';
-import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 import {adTool,catalogCsv} from './ad-tools.mjs';
 import {createPausedAd} from './meta-ads.mjs';
 
@@ -11,11 +11,11 @@ test('sales report includes manually created ads and matches tagged orders to th
   const db=await sqlite(':memory:');
   try{
     await initialize(db);
-    const shop=commerce(db), [product]=await shop.products();
+    const shop=paidStore(db), [product]=await shop.products();
     for(const [ad,campaign] of [['701','700'],['702','700'],['701','999'],['999','999']]){
       const cart=await shop.session();
       await shop.change(cart.id,product.id,1);
-      await shop.checkout(cart.id,{name:'Buyer',address:'Test address',pin:'560001',requestKey:randomUUID(),
+      await placePaidOrder(shop,cart.id,{method:'semi',
         attribution:{campaign,adset:'710',ad,at:Date.now()}});
     }
     const request=async url=>{
@@ -28,7 +28,7 @@ test('sales report includes manually created ads and matches tagged orders to th
       return Response.json({data:[{id:'702',name:'Blue bike',campaign:{id:'700',name:'Manual campaign'},adset:{id:'710',name:'Bikes'}}]});
     };
     const report=await adTool(db,shop,{action:'report'},request);
-    assert.deepEqual(report.rows.map(r=>[r.name,r.campaignName,r.spend,r.purchases,r.placed,r.cod]),[
+    assert.deepEqual(report.rows.map(r=>[r.name,r.campaignName,r.spend,r.purchases,r.placed,r.semi]),[
       ['Red bike','Manual campaign',240,2,1,1],['Blue bike','Manual campaign',0,0,1,1]
     ]);
     const prepaid=await adTool(db,shop,{action:'report',orderMethod:'prepaid'},request);
@@ -81,12 +81,12 @@ test('catalog feed quotes fields, includes availability and shares product IDs w
   assert.match(feed,/"atv"$/);
 });
 
-test('catalog campaign, tracked COD checkout, performance report, study retries and scoped controls',async()=>{
+test('catalog campaign, tracked semi-COD checkout, performance report, study retries and scoped controls',async()=>{
   Object.assign(process.env,{META_AD_ACCOUNT_ID:'100',META_CATALOG_ID:'101',META_PIXEL_ID:'102',META_BUSINESS_ID:'103',META_PAGE_ID:'104',META_ADS_ACCESS_TOKEN:'mock'});
   const db=await sqlite(':memory:');
   try{
     await initialize(db);
-    const shop=commerce(db);
+    const shop=paidStore(db);
     const [product]=await shop.products();
     const requests=[];
     const request=async(url,options)=>{
@@ -109,14 +109,16 @@ test('catalog campaign, tracked COD checkout, performance report, study retries 
     assert.ok(JSON.parse(creative.object_story_spec).template_data);
     const {id}=await shop.session();
     await shop.change(id,product.id,1);
-    const order=await shop.checkout(id,{name:'Buyer',address:'Test address',pin:'560001',requestKey:randomUUID(),attribution:{campaign:'400',adset:'401',ad:'403',at:Date.now()}});
+    const order=await placePaidOrder(shop,id,{method:'semi',attribution:{campaign:'400',adset:'401',ad:'403',at:Date.now()}});
     await db.sql('INSERT INTO fulfillment(purchase,status) VALUES(?,?)',[order.id,'Delivered']);
     const tool=body=>adTool(db,shop,body,request);
     const report=await tool({action:'report',days:7});
     assert.equal(report.rows[0].delivered,1);
-    assert.equal(report.rows[0].cod,1);
+    assert.equal(report.rows[0].cod,0);
+    assert.equal(report.rows[0].semi,1);
     assert.equal(report.rows[0].spend,125);
-    assert.equal((await tool({action:'report',orderMethod:'semi'})).rows[0].placed,0);
+    assert.equal((await tool({action:'report',orderMethod:'semi'})).rows[0].placed,1);
+    assert.equal((await tool({action:'report',orderMethod:'cod'})).rows[0].placed,0);
     await assert.rejects(tool({action:'control',kind:'ad',id:'888',campaign:'400',operation:'status',value:'ACTIVE'}),/mismatch/);
     await tool({action:'audience',stage:'cart',category:product.categoryId,days:14});
     const rule=JSON.parse(requests.at(-1).body.rule);

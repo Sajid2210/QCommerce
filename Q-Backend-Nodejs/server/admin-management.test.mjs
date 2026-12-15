@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Readable} from 'node:stream';
 import {sqlite} from './database.mjs';
 import {centralHandler} from './central.mjs';
-import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 import {api} from './http.mjs';
 
 test('admin accounts and catalog deletion preserve order history and revoke deleted logins',async()=>{
@@ -24,9 +24,9 @@ test('admin accounts and catalog deletion preserve order history and revoke dele
   await call('data',null,secondary,401);
   await call('login',credentials,'',401);
 
-  const store=commerce(db),cart=(await store.session()).id,p=directory.products[0];
+  const store=paidStore(db),cart=(await store.session()).id,p=directory.products[0];
   await store.change(cart,p.id,1);
-  const order=await store.checkout(cart,{name:'Buyer',address:'Test road',pin:'395004',requestKey:'delete-history-test-0001'});
+  const order=await placePaidOrder(store,cart);
   await store.change(cart,p.id,1);
   await call('manage',{kind:'products',id:p.id,action:'delete'},token);
   assert.equal((await store.history(cart))[0].id,order.id);

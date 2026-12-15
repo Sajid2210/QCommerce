@@ -7,6 +7,7 @@ import {Readable} from 'node:stream';
 import {sqlite,initialize} from './database.mjs';
 import {centralHandler} from './central.mjs';
 import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 import {productReviews} from './products.mjs';
 
 test('Q-central content edits persist, preserve PDP data and drive public catalog and checkout',async()=>{
@@ -23,7 +24,7 @@ test('Q-central content edits persist, preserve PDP data and drive public catalo
     }
     token=(await post('login',credentials)).token;
     const save=(kind,id,fields,extra={})=>post('manage',{kind,id,fields,action:'save',...extra});
-    let store=commerce(db),state=()=>store.storefront();
+    let store=paidStore(db),state=()=>store.storefront();
     const initial=await state(),p=initial.products[0],reviews=await productReviews(store,p);
     const imageBytes=await readFile(new URL('../../Q-Frontend-Nextjs/public/media/quesec-logo-footer.png',import.meta.url));
     const {url:image}=await post('upload',{data:imageBytes.toString('base64')});
@@ -80,7 +81,7 @@ test('Q-central content edits persist, preserve PDP data and drive public catalo
       await post('manage',{kind,id:last.id,action:'delete'});
     }
     const {id:cart}=await store.session();await store.change(cart,fresh.id,1);
-    const receipt=await store.checkout(cart,{name:'QA',address:'Test address',pin:'560001',requestKey:'phase2-checkout-test'});
+    const receipt=await placePaidOrder(store,cart);
     assert.equal(receipt.total,1500);
     for(const type of ['dirt','mountain','road','electric','city']){
       const slug=type+'-bikes';

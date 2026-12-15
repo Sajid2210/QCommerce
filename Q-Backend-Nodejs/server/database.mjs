@@ -1,5 +1,6 @@
 import {initializeCustomers} from './customers.mjs';
 import {initializeCoupons} from './cart-offers.mjs';
+import {leadEmailDelayMs} from './order-mail.mjs';
 import {initializeCatalog} from './catalog-management.mjs';
 import {sampleReviews} from './sample-reviews.mjs';
 import {initializeContent} from './content.mjs';
@@ -17,6 +18,7 @@ export async function initialize(db) {
       'CREATE TABLE IF NOT EXISTS carts (id TEXT PRIMARY KEY)',
       'CREATE TABLE IF NOT EXISTS checkout_leads (id TEXT PRIMARY KEY,cart TEXT UNIQUE NOT NULL REFERENCES carts(id),name TEXT NOT NULL,phone TEXT NOT NULL,items TEXT NOT NULL,created BIGINT NOT NULL)',
       'CREATE TABLE IF NOT EXISTS lead_mail (id TEXT PRIMARY KEY,body TEXT NOT NULL,next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
+      'CREATE INDEX IF NOT EXISTS pending_lead_mail ON lead_mail(next_attempt) WHERE attempts<8',
       'CREATE TABLE IF NOT EXISTS product_questions (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, phone TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL)',
       'CREATE TABLE IF NOT EXISTS product_reviews (id TEXT PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, name TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, half_stars INTEGER NOT NULL CHECK(half_stars BETWEEN 1 AND 10), created_at TEXT NOT NULL)',
       'CREATE INDEX IF NOT EXISTS product_reviews_recent ON product_reviews(product, created_at DESC)',
@@ -37,6 +39,13 @@ export async function initialize(db) {
     await sql('CREATE TABLE IF NOT EXISTS ad_spend_alerts(campaign TEXT PRIMARY KEY,amount INTEGER NOT NULL)');
     await sql("CREATE TABLE IF NOT EXISTS cart_lines (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), color TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart,product,color))");
     await sql('CREATE TABLE IF NOT EXISTS store_migrations (name TEXT PRIMARY KEY)');
+    const delayedLeads=await sql("INSERT INTO store_migrations(name) VALUES('delayed-lead-mail') ON CONFLICT(name) DO NOTHING RETURNING name");
+    if(delayedLeads.length){
+      // Older versions left queued mail behind on conversion and scheduled new leads immediately.
+      await sql("DELETE FROM lead_mail WHERE NOT EXISTS (SELECT 1 FROM checkout_leads l WHERE l.id=lead_mail.id AND l.name<>'')");
+      await sql(`UPDATE lead_mail SET next_attempt=l.created+?
+        FROM checkout_leads l WHERE l.id=lead_mail.id AND lead_mail.next_attempt<l.created+?`,[leadEmailDelayMs,leadEmailDelayMs]);
+    }
     const migration = await sql("INSERT INTO store_migrations(name) VALUES('cart-colors') ON CONFLICT(name) DO NOTHING RETURNING name");
     if (migration.length) await sql("INSERT INTO cart_lines(cart,product,quantity) SELECT cart,product,quantity FROM cart_items");
     const seedCatalog = await sql("INSERT INTO store_migrations(name) VALUES('initial-product-catalog') ON CONFLICT(name) DO NOTHING RETURNING name");

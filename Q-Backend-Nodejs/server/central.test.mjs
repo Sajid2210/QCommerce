@@ -6,13 +6,13 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {centralHandler} from './central.mjs';
 import {initialize,sqlite} from './database.mjs';
-import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 
 test('two independent database connections share the catalog and fulfillment queue',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'q-central-')),file=join(dir,'store.sqlite');
  const storeDb=await sqlite(file),adminDb=await sqlite(file);
  try{
-  await initialize(storeDb);const store=commerce(storeDb),{id:cart}=await store.session();
+  await initialize(storeDb);const store=paidStore(storeDb),{id:cart}=await store.session();
   const origin='http://127.0.0.1:3100';let login;
   const handle=await centralHandler(adminDb,origin,value=>login=value);
   const call=async(path,body,token='',source=origin)=>{
@@ -47,7 +47,7 @@ test('two independent database connections share the catalog and fulfillment que
   assert.equal((await call('/admin/product',{...restore,bestSeller:'yes'},token)).statusCode,400);
   assert.equal((await call('/admin/product',restore,token)).statusCode,200);
   await store.change(cart,p.id,1);
-  const receipt=await store.checkout(cart,{name:'Test',address:'Test address',pin:'560001',requestKey:'central-store-check123'});
+  const receipt=await placePaidOrder(store,cart);
   const data=await get();assert.equal(data.products[0].stock,3);
   assert.equal(data.orders[0].total,11990);assert.equal(data.orders[0].id,receipt.id);assert.equal(data.orders[0].shipping.name,'Test');
   assert.equal((await call('/admin/product',edit,token)).statusCode,409);
@@ -68,13 +68,14 @@ test('two independent database connections share the catalog and fulfillment que
   for(const name of ['Test Buyer','Gift Recipient']){
     const delivery=await store.saveAddress(cart,{...shipping,name});
     await store.change(cart,p.id,1);
-    await store.checkout(cart,{useSavedAddress:true,delivery,requestKey:'user-directory-'+name.split(' ')[0]+'-order'});
+    await placePaidOrder(store,cart,{delivery});
   }
   const directory=await get();
   const cancelId=directory.orders.find(o=>o.status==='Placed').id;
   const stockBefore=directory.products.find(item=>item.id===p.id).stock;
+  assert.equal((await call('/admin/fulfill',{id:cancelId,status:'Cancelled'},token)).statusCode,409);
   for(let attempt=0;attempt<2;attempt++){
-    assert.equal((await call('/admin/fulfill',{id:cancelId,status:'Cancelled'},token)).statusCode,200);
+    assert.equal((await call('/admin/fulfill',{id:cancelId,status:'Cancelled',refundHandled:true},token)).statusCode,200);
   }
   assert.equal((await get()).products.find(item=>item.id===p.id).stock,stockBefore+1);
   assert.equal((await call('/admin/fulfill',{id:receipt.id,status:'Cancelled'},token)).statusCode,409);

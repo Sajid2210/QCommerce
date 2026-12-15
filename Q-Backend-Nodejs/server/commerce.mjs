@@ -1,6 +1,7 @@
 import {gateways} from './gateways.mjs';
 import {queueMetaEvent} from './meta-events.mjs';
 import {paymentService} from './payments.mjs';
+import {leadEmailDelayMs} from './order-mail.mjs';
 import {customerAccounts,canonicalEmail,linkPurchase} from './customers.mjs';
 import {attachProductCoupons,cartOffers} from './cart-offers.mjs';
 import {readContent,presentProduct,serveMedia} from './content.mjs';
@@ -95,8 +96,11 @@ export function commerce(db,deliver,gateway=gateways) {
     return {lines,total,...(attributed && {attribution:{campaign:click.campaign,adset:click.adset,ad:click.ad}}),shipping:{...shipping,...(coupon && {coupon:coupon.code,discount:coupon.discount})},cart:await cartItems(sql,cart)};
   }
   async function record(sql,cart,requestKey,quote,payment,duplicate=false){
+    // Only a server-calculated zero balance may skip gateway verification.
+    if(!payment && quote.total!==0)reject(400,'Online payment is required. Choose an online method or semi cash on delivery.');
     await sql('UPDATE carts SET id=id WHERE id=?',[cart]);
-    await sql('DELETE FROM checkout_leads WHERE cart=?',[cart]);
+    const [lead]=await sql('DELETE FROM checkout_leads WHERE cart=? RETURNING id',[cart]);
+    if(lead)await sql('DELETE FROM lead_mail WHERE id=?',[lead.id]);
     const {shipping,lines,total}=quote,id=randomUUID();
     const quantities=new Map();
     for(const line of lines)quantities.set(line.id,(quantities.get(line.id)||0)+line.quantity);
@@ -107,7 +111,7 @@ export function commerce(db,deliver,gateway=gateways) {
     }
     if(review&&!payment)reject(409,'Stock changed. Please adjust the quantity in your cart.');
     if(!review)for(const [product,qty] of quantities)await sql('UPDATE products SET stock=stock-? WHERE id=?',[qty,product]);
-    const details={...shipping,method:'COD',...payment};
+    const details={...shipping,...(payment??{method:'No payment required'})};
     await sql('INSERT INTO purchases(id,cart,request_key,placed_at,total,shipping,items) VALUES(?,?,?,?,?,?,?)',[id,cart,requestKey,new Date().toISOString(),total,JSON.stringify(details),JSON.stringify(lines)]);
     if(quote.attribution){
       const {campaign,adset,ad}=quote.attribution;
@@ -159,11 +163,17 @@ export function commerce(db,deliver,gateway=gateways) {
           return {name:p.name+(variant?' ('+variant+')':''),qty:row.quantity,price:row.price};
         });
         const id=randomUUID(),created=Date.now(),snapshot=JSON.stringify(items);
-        const added=await sql('INSERT INTO checkout_leads(id,cart,name,phone,items,created) VALUES(?,?,?,?,?,?) ON CONFLICT(cart) DO NOTHING RETURNING id',[id,cart,name,phone,snapshot,created]);
-        if(added.length){
-          const text=['You got a new checkout lead.',name,phone,...items.map(i=>i.qty+' x '+i.name+' - INR '+i.price*i.qty)].join('\n');
-          await sql('INSERT INTO lead_mail(id,body,next_attempt) VALUES(?,?,?)',[id,text,created]);
-        }else await sql("UPDATE checkout_leads SET name=?,phone=?,items=? WHERE cart=? AND name<>''",[name,phone,snapshot,cart]);
+        const [lead]=await sql(`INSERT INTO checkout_leads(id,cart,name,phone,items,created) VALUES(?,?,?,?,?,?)
+          ON CONFLICT(cart) DO UPDATE SET name=excluded.name,phone=excluded.phone,items=excluded.items
+          WHERE checkout_leads.name<>'' RETURNING id`,[id,cart,name,phone,snapshot,created]);
+        if(!lead)return {}; // Manually deleted in Q-central.
+        const text=['You got a new checkout lead.',name,phone,...items.map(i=>i.qty+' x '+i.name+' - INR '+i.price*i.qty)].join('\n');
+        if(lead.id===id){
+          await sql('INSERT INTO lead_mail(id,body,next_attempt) VALUES(?,?,?)',[id,text,created+leadEmailDelayMs]);
+        }else{
+          // Keep the first deadline and a stable payload for retries after a send attempt.
+          await sql('UPDATE lead_mail SET body=? WHERE id=? AND attempts=0',[text,lead.id]);
+        }
         return {};
       });
     },
@@ -300,7 +310,7 @@ export function commerce(db,deliver,gateway=gateways) {
     },
     async history(cart){return db.sql("SELECT p.id,p.total,p.placed_at,COALESCE(f.status,'Placed') AS status FROM purchases p LEFT JOIN fulfillment f ON p.id=f.purchase WHERE p.cart=? ORDER BY p.placed_at DESC",[cart])},
     checkout(cart,body,token) {
-      const {requestKey,name,address,pin}=body??{};
+      const {requestKey}=body??{};
       if(typeof requestKey!=='string'||!/^\w[\w-]{15,63}$/.test(requestKey))reject(400,'Invalid checkout reference.');
       return db.transaction(async sql=>{
         await lock(sql,cart);

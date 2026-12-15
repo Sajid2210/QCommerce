@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {initialize,sqlite} from './database.mjs';
 import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 import {customerAccounts} from './customers.mjs';
 
 test('guest orders link across devices; history and email changes require verified ownership',async()=>{
@@ -11,7 +12,7 @@ test('guest orders link across devices; history and email changes require verifi
     await initialize(db);
     const codes=new Map();
     const mail=async(email,code)=>{codes.set(email,code)};
-    const shop=commerce(db,mail),ip='test';
+    const shop=paidStore(db,mail),ip='test';
     let time=Date.now();
     const auth=customerAccounts(db,mail,()=>time);
     const email='buyer@example.com',next='new@example.com';
@@ -24,14 +25,15 @@ test('guest orders link across devices; history and email changes require verifi
     const place=async(cart,name)=>{
       const delivery=await shop.saveAddress(cart,{...address,name,email:email.toUpperCase()});
       await shop.change(cart,product.id,1);
-      const data={useSavedAddress:true,requestKey:randomUUID(),delivery};
-      const order=await shop.checkout(cart,data);
-      assert.deepEqual({...await shop.checkout(cart,data)},order);
+      const data={requestKey:randomUUID(),delivery};
+      const order=await placePaidOrder(shop,cart,data);
+      assert.deepEqual(await placePaidOrder(shop,cart,data),order);
       return order;
     };
     const a=await place(first,'First recipient'),b=await place(second,'Second recipient');
-    const {items,...receipt}=await shop.receipt(first,a.id);
+    const receipt=await shop.receipt(first,a.id);
     assert.deepEqual(receipt,a);
+    const {items}=receipt;
     assert.equal(items[0].id,product.id);
     assert.equal(items[0].quantity,1);
     await assert.rejects(shop.receipt(first,b.id),/unavailable/);

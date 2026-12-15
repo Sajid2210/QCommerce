@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialize,sqlite} from './database.mjs';
-import {commerce} from './commerce.mjs';
+import {paidStore,placePaidOrder} from './test-support/paid-order.mjs';
 
 test('scoped cart offers and checkout use only eligible lines',async()=>{
   const db=await sqlite(':memory:');
   try{
     await initialize(db);
-    const shop=commerce(db),items=await shop.products();
+    const shop=paidStore(db),items=await shop.products();
     const bike=items.find(p=>p.categoryId==='mountain'),gear=items.find(p=>p.categoryId==='gear');
     await db.sql("INSERT INTO cart_coupons(code,product_id,kind,amount) VALUES(?,?,'flat',?)",['ONEBIKE',bike.id,500]);
     await db.sql("INSERT INTO cart_coupons(code,product_id,kind,amount) VALUES(?,?,'percent',?)",['ONEBIKE7',bike.id,7]);
@@ -29,9 +29,8 @@ test('scoped cart offers and checkout use only eligible lines',async()=>{
     await shop.change(id,bike.id,-1);
     await shop.change(id,bike.id,-1);
     assert.equal((await quote()).ONEBIKE,0);
-    const delivery={name:'Tester',address:'Test address',pin:'560001',requestKey:'scoped-offer-test-order'};
-    await assert.rejects(shop.checkout(id,{...delivery,coupon:'ONEBIKE'}),/coupon/i);
+    await assert.rejects(placePaidOrder(shop,id,{coupon:'ONEBIKE'}),/coupon/i);
     const total=gear.price-offers.GEAR10;
-    assert.equal((await shop.checkout(id,{...delivery,coupon:'GEAR10',expectedTotal:total})).total,total);
+    assert.equal((await placePaidOrder(shop,id,{coupon:'GEAR10',expectedTotal:total})).total,total);
   }finally{await db.close()}
 });
