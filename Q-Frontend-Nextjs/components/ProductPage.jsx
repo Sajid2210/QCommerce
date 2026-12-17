@@ -165,7 +165,8 @@ function Product({ p, products, reviews, content }) {
             >
               <path d="M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5zM8 12l3 3 5-6" />
             </svg>
-            Secure checkout · Genuine products
+            <span>Secure checkout</span>
+            <a href="/page/refund-policy#transit-damage">Transit damage protection</a>
           </p>
         </section>
       </div>

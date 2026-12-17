@@ -68,7 +68,7 @@ export default function CartCoupons({ purchase, busy, collapsible = false, deskt
         {canCollapse ? (
           <button type="button" className="summary-toggle" aria-controls="checkout-coupons"
             aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            Coupons &amp; offers
+            {coupon && collapsible ? 'Coupon applied · ' + coupon.code : 'Coupons & offers'}
           </button>
         ) : 'Coupons & offers'}
       </h2>

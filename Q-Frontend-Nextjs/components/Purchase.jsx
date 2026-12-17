@@ -7,6 +7,7 @@ import { money, photo, storeRequest } from '../lib/catalog.mjs';
 export function PurchaseLayout({ checkout = false, confirmed = false, children }) {
   const main = useRef(null);
   useEffect(() => {
+    if (checkout) return;
     const header = document.querySelector('.store-header');
     if (!header) return;
     const measure = () =>
@@ -15,22 +16,17 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     return () => observer.disconnect();
-  }, []);
+  }, [checkout]);
   const title = checkout ? 'Checkout' : 'Your cart';
   return (
     <main ref={main} id="purchasePage" data-route={checkout ? '/checkout' : '/cart'}>
       <Head>
         <title>{`${confirmed ? 'Order confirmed' : title} | Quesec Rides`}</title>
       </Head>
-      <Breadcrumb>
+      {!checkout && <Breadcrumb>
         <a href="/">Home</a> /{' '}
-        {checkout && (
-          <>
-            <a href="/cart">Cart</a> /{' '}
-          </>
-        )}
         <span aria-current="page">{title}</span>
-      </Breadcrumb>
+      </Breadcrumb>}
       {confirmed && <h1>Order confirmed</h1>}
       <div id="purchaseBody">{children}</div>
     </main>
@@ -150,39 +146,33 @@ export function OrderSummary({ purchase, children, showItems = false }) {
   const { subtotal, coupon, items } = purchase;
   const fullTotal=items.reduce((sum,{product,qty})=>sum+(product.mrp??product.price)*qty,0);
   const [expanded, setExpanded] = useState(false);
-  const summary = useRef(null);
-  useEffect(() => {
-    if (!showItems) return;
-    const panel = summary.current;
-    const sidebar = panel.parentElement;
-    const measure = () => sidebar.style.setProperty('--summary-height', panel.offsetHeight + 'px');
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(panel);
-    return () => observer.disconnect();
-  }, [showItems]);
+  const total = subtotal - (coupon?.discount || 0);
+  const first = items[0];
+  const quantity = items.reduce((count, item) => count + item.qty, 0);
   return (
-    <section ref={summary} className="purchase-card order-summary">
+    <section className="purchase-card order-summary">
       <h2>
         {showItems ? <>
           <span className="summary-desktop-title">Order summary</span>
           <button type="button" className="summary-toggle" aria-expanded={expanded}
-            aria-controls="checkout-breakdown" onClick={() => setExpanded(!expanded)}>
-            Order summary
+            aria-controls="checkout-breakdown" aria-label={'Order summary, ' + money(total)}
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Order summary' : <>
+              <span className="checkout-thumb">
+                <img src={photo(first.product)} alt="" width="78" height="58" />
+                {quantity > 1 && <small>{quantity}</small>}
+              </span>
+              <span className="checkout-preview">
+                <strong>{first.product.name}</strong>
+                <b>{money(total)}</b> <small>GST included</small>
+              </span>
+            </>}
           </button>
+          <a href="/cart" className="textbtn">Edit cart</a>
         </> : 'Order summary'}
       </h2>
       <div id={showItems ? 'checkout-breakdown' : undefined} data-expanded={expanded}>
-      {showItems && (
-        <>
-          {items.map((item) => (
-            <PurchaseRow key={item.key} item={item} />
-          ))}
-          <a className="textbtn" href="/cart">
-            Edit cart
-          </a>
-        </>
-      )}
+      {showItems && items.map(item => <PurchaseRow key={item.key} item={item} />)}
       <div className="total">
         <span>Total MRP</span>
         <span>{money(fullTotal)}</span>
@@ -195,13 +185,13 @@ export function OrderSummary({ purchase, children, showItems = false }) {
         </div>
       )}
       <div className="total">
-        <span>Delivery</span>
-        <span>Free</span>
+        <span>{showItems ? 'Delivery via Delhivery' : 'Delivery'}</span>
+        <span className={showItems ? 'delivery-free' : undefined}>Free</span>
       </div>
       </div>
       <div className="total final-total">
-        <strong>Order total <small>(Inc. of GST)</small></strong>
-        <strong>{fullTotal>subtotal-(coupon?.discount||0) && <del>{money(fullTotal)}</del>} {money(subtotal - (coupon?.discount || 0))}</strong>
+        <strong>Order total <small>{showItems ? 'GST included' : '(Inc. of GST)'}</small></strong>
+        <strong>{!showItems && fullTotal>total && <del>{money(fullTotal)}</del>} {money(total)}</strong>
       </div>
       {children}
     </section>

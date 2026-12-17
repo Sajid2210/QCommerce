@@ -46,7 +46,7 @@ function Refunds() {
     <p>If you have not received your refund within the stated timeframe, please contact us at support@quesecrides.com or +91-7043464986 with your order reference.</p>
     <h2>If Kai Trading cancels</h2>
     <p>If we cancel because stock is unavailable, the listed price was entered incorrectly, or another fulfilment issue prevents us from supplying the order, we will explain the reason and refund everything we collected. Kai Trading bears the applicable shipping costs in this case. This also applies if you decline an alternative offered after we discover an inventory or pricing error.</p>
-    <h2>If a part arrives damaged in transit</h2>
+    <h2 id="transit-damage">If a part arrives damaged in transit</h2>
     <p>Please contact us within five days of delivery. Tell us which part is damaged and describe what you found. If available, photos of the part, packaging and shipping label help us identify the correct replacement. We will arrange a replacement for the damaged part or complete product, as appropriate, at no additional cost for verified transit damage. See our <a href="/page/warranty-policy">Warranty Policy</a> for coverage details. Avoid riding the bicycle if the damage could affect safe use.</p>
     <h2>If we sent the wrong parcel</h2>
     <p>Contact us within five days of delivery with your order number, the item you ordered and the item you received. We will arrange to ship the correct parcel and explain what to do with the one delivered in error. Please get our instructions before sending it back so the return can be matched to your order.</p>

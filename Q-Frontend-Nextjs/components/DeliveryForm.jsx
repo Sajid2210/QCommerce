@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { storeRequest } from '../lib/catalog.mjs';
 
+import { CheckoutHeader } from './Storefront';
 import EmailVerification from './EmailVerification';
 
 export default function DeliveryForm({ address, account, onVerified, onSave, onCancel }) {
@@ -103,6 +104,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
         leave();
       }}
     >
+      <CheckoutHeader addressStep />
       <form id="deliveryForm" className="purchase-card form" onSubmit={submit} onChange={scheduleLead} onBlur={scheduleLead}>
         <h2 id="deliveryHeading">Delivery address</h2>
         <small>We save your name, phone and cart for checkout assistance as you enter them.</small>
@@ -182,7 +184,7 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
           {error}
         </p>
         <button className="primary wide" disabled={busy}>
-          {busy ? 'Saving address…' : 'Submit address'}
+          {busy ? 'Saving address…' : 'Continue to payment'}
         </button>
         <button className="textbtn" type="button" id="addressBack" disabled={busy} onClick={leave}>
           {address?.email ? 'Cancel' : 'Back to cart'}

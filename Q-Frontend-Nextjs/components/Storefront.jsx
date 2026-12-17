@@ -12,6 +12,26 @@ import StoreInfo from './StoreInfo';
 const StorePanel = lazy(() => import('./StorePanel'));
 const Store = createContext(null);
 export const useStore = () => useContext(Store);
+
+export function CheckoutHeader({ addressStep = false }) {
+  return (
+    <>
+      <header className="checkout-header">
+        <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC <span>RIDES</span></a>
+        <strong><Icon name="lock" /> Secure checkout</strong>
+        <a href="/page/contact-us" target="_blank" rel="noopener">Help</a>
+      </header>
+      <ol className="checkout-steps" aria-label="Checkout progress">
+        <li><Icon name="check" /><a href="/cart">Cart</a></li>
+        <li aria-current={addressStep ? 'step' : undefined}>
+          {!addressStep && <Icon name="check" />}Address
+        </li>
+        <li aria-current={addressStep ? undefined : 'step'}>Payment</li>
+      </ol>
+    </>
+  );
+}
+
 function readLocal(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem('quesec.' + key)) ?? fallback;
@@ -100,24 +120,26 @@ export function Storefront({ products, children, content, isProductPage, purchas
   }
   return (
     <Store.Provider value={{ products, content, saved, toggle, buy, browse, show, cart, setCart, cartLoadError, purchase, shelves }}>
-      <header className={'store-header' + (away ? ' is-away' : '')}>
-        <div className="identity">
-          <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>
-            <Icon name="menu" />
-          </button>
-        </div>
-        <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC RIDES</a>
-        <div id="tools">
-          <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
-            <Icon name="search" />
-            <span>Search</span>
-          </button>
-          <a href="/cart" data-act="bag" aria-label={'Cart, ' + count + ' items'}>
-            <Icon name="bag" count={count} />
-            <span>Cart</span>
-          </a>
-        </div>
-      </header>
+      {pathname === '/checkout' ? <CheckoutHeader /> : (
+        <header className={'store-header' + (away ? ' is-away' : '')}>
+          <div className="identity">
+            <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>
+              <Icon name="menu" />
+            </button>
+          </div>
+          <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC RIDES</a>
+          <div id="tools">
+            <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
+              <Icon name="search" />
+              <span>Search</span>
+            </button>
+            <a href="/cart" data-act="bag" aria-label={'Cart, ' + count + ' items'}>
+              <Icon name="bag" count={count} />
+              <span>Cart</span>
+            </a>
+          </div>
+        </header>
+      )}
       {children}
       {pathname !== '/cart' && !isCheckout && (
         <a className={'whatsapp-help' + (isProductPage ? ' product-help' : '')}

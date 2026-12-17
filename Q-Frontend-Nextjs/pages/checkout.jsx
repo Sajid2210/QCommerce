@@ -8,6 +8,8 @@ import PaymentOptions from '../components/PaymentOptions';
 import DeliveryForm from '../components/DeliveryForm';
 import {openGateway} from '../lib/payment-gateway';
 import {itemData, trackingContext, trackActivity} from '../lib/meta-events';
+import Icon from '../components/StoreIcon';
+import { companyDetails, whatsappUrl } from '../lib/company.mjs';
 import CartCoupons from '../components/CartCoupons';
 export function getServerSideProps(context) {
   const { receipt } = context.query;
@@ -35,6 +37,7 @@ export default function Checkout({purchase: initial}) {
     [busy, setBusy] = useState(false);
   const lock = useRef(false),
     editButton = useRef(null);
+  const [showAddress, setShowAddress] = useState(false);
   const [payment, setPayment] = useState('semi');
   const [attempt,setAttempt]=useState('');
   const gatewayProof=useRef(null);
@@ -56,7 +59,7 @@ export default function Checkout({purchase: initial}) {
   const onlinePayment = total > 0;
   const gatewayName = {upi: 'UPI', payu: 'PayU', razorpay: 'Razorpay'}[payment];
   const orderLabel = onlinePayment
-    ? payment === 'semi' ? `Pay ${money(advance)}` : `Pay ${money(total)} with ${gatewayName}`
+    ? payment === 'semi' ? `Pay ${money(advance)} now` : `Pay ${money(total)} with ${gatewayName}`
     : 'Place order';
   useEffect(()=>{
     setLastAttempt(sessionStorage.getItem('quesec.previousPayment') || '');
@@ -187,44 +190,61 @@ export default function Checkout({purchase: initial}) {
     body = (
       <>
         {address?.email && (
-          <div className="purchase-layout">
+          <div className="purchase-layout checkout-layout">
             <div className="checkout-details">
-            <section className="purchase-card" id="checkout">
-              <h2>Delivery address</h2>
-              <button
-                className="textbtn"
-                id="editDelivery"
-                ref={editButton}
-                disabled={busy}
-                onClick={() => setEditing(true)}
-              >
-                Edit address
-              </button>
-              <address>
-                <strong>{address.name}</strong>
-                <div>{[address.address, address.city, address.state, address.pin].filter(Boolean).join(', ')}</div>
-                <div className="delivery-contact-line">{[address.phone, address.email].filter(Boolean).join(' - ')}</div>
-              </address>
-            </section>
-            {onlinePayment && <PaymentOptions advance={advance} balance={total-advance} selected={payment} busy={busy} onChange={setPayment} />}
+              <section className="purchase-card" id="checkout">
+                <Icon name="pin" />
+                <div>
+                  <h2>Deliver to</h2>
+                  <button type="button" className="address-toggle" aria-controls="delivery-details"
+                    aria-expanded={showAddress} onClick={() => setShowAddress(!showAddress)}>
+                    {[address.city, address.state, address.pin].filter(Boolean).join(', ')}
+                    <Icon name="next" />
+                  </button>
+                  <address id="delivery-details">
+                    <strong>{address.name}</strong>
+                    <div>{[address.address, address.city, address.state, address.pin].filter(Boolean).join(', ')}</div>
+                    <div className="delivery-contact-line">{[address.phone, address.email].filter(Boolean).join(' · ')}</div>
+                  </address>
+                </div>
+                <button className="textbtn" id="editDelivery" ref={editButton} disabled={busy}
+                  aria-label="Edit delivery address" onClick={() => setEditing(true)}>Edit</button>
+              </section>
+              {onlinePayment && <PaymentOptions advance={advance} balance={total-advance}
+                selected={payment} onChange={setPayment} busy={busy} />}
+              <section className="purchase-card checkout-seller" aria-label="Seller and support">
+                <Icon name="shop" />
+                <a href="/page/contact-us" target="_blank" rel="noopener">
+                  <strong>Sold by {companyDetails['Marketed By']}</strong>
+                  <small>Surat, Gujarat</small>
+                </a>
+                <a href={whatsappUrl} className="seller-chat" target="_blank" rel="noopener noreferrer"
+                  aria-label="Chat with Quesec Rides on WhatsApp">
+                  <img src="/media/whatsapp.svg" width="21" height="21" alt="" />
+                  <span>Chat<span> with us</span></span>
+                </a>
+              </section>
             </div>
             <div className="checkout-sidebar">
-            <CartCoupons purchase={purchase} busy={busy} collapsible />
-            <OrderSummary purchase={purchase} showItems>
-              {onlinePayment && payment==='semi' && <p>Pay now {money(advance)} · Due on delivery {money(total-advance)}</p>}
-              <p className="checkout-consent">By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-              <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
-                {busy ? (onlinePayment ? 'Processing payment…' : 'Placing order…') : orderLabel}
-              </button>
-              <p id="orderError" role="alert">
-                {error}
-              </p>
-              {error && (
-                <a className="textbtn" href="/checkout">
-                  Reload checkout
-                </a>
-              )}
-            </OrderSummary>
+              <OrderSummary purchase={purchase} showItems />
+              <CartCoupons purchase={purchase} busy={busy} collapsible />
+              <a className="checkout-protection" href="/page/refund-policy#transit-damage" target="_blank" rel="noopener">
+                <Icon name="shield" />
+                <span><strong>Transit damage protection</strong>Report damage within 5 days of delivery.</span>
+                <Icon name="next" />
+              </a>
+              <div className="checkout-action">
+                <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
+                  <Icon name="lock" />
+                  {busy ? (onlinePayment ? 'Processing payment.' : 'Placing order.') : orderLabel}
+                </button>
+                <p id="orderError" role="alert">{error}</p>
+                {error && <a className="textbtn" href="/checkout">Reload checkout</a>}
+                <p className="checkout-consent">
+                  By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.
+                  {' '}<a href="/page/refund-policy" target="_blank" rel="noopener">Refund policy</a>
+                </p>
+              </div>
             </div>
           </div>
         )}
