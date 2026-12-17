@@ -7,6 +7,35 @@ export function requireValue(ok,message){
 const validText=(s,max=180)=>typeof s==='string' && s.trim().length>0 && s.length<=max;
 const normalize=s=>s.trim().toLowerCase();
 
+// Keep one unit on the entire measurement. Older product records used x, * or ×.
+export function boxSizeCm(value){
+  if(typeof value!=='string'||value.length>80)return null;
+  if(!value.trim())return '';
+  const parts=value.split(/[x×*]/i).map(s=>s.trim().replace(/\s*cm$/i,''));
+  if(parts.length>3||parts.some(s=>!/^\d+(?:\.\d+)?$/.test(s)||Number(s)<=0))return null;
+  const size=parts.join(' × ')+' cm';
+  return size.length<=80?size:null;
+}
+
+async function migrateSeriesBoxes(sql){
+  const migration=await sql("INSERT INTO store_migrations(name) VALUES('series-box-dimensions') ON CONFLICT(name) DO NOTHING RETURNING name");
+  if(!migration.length)return;
+  const sizes=new Map();
+  for(const row of await sql('SELECT data FROM products')){
+    const {seriesId,boxDimensions}=JSON.parse(row.data);
+    if(!seriesId||!boxDimensions)continue;
+    if(!sizes.has(seriesId))sizes.set(seriesId,new Set());
+    sizes.get(seriesId).add(boxSizeCm(boxDimensions));
+  }
+  for(const {id,data} of await sql('SELECT id,data FROM catalog_series')){
+    const series=JSON.parse(data),values=sizes.get(id);
+    // A missing field preserves conflicting SKU sizes until an admin chooses a common size.
+    if('boxDimensions' in series || values?.size>1 || values?.has(null))continue;
+    series.boxDimensions=values?[...values][0]:'';
+    await sql('UPDATE catalog_series SET data=? WHERE id=?',[JSON.stringify(series),id]);
+  }
+}
+
 export async function initializeCatalog(sql){
   for(const query of [
     'CREATE TABLE IF NOT EXISTS catalog_series (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
@@ -14,6 +43,7 @@ export async function initializeCatalog(sql){
     'CREATE TABLE IF NOT EXISTS product_identity (product INTEGER PRIMARY KEY REFERENCES products(id), sku_key TEXT NOT NULL UNIQUE, slug TEXT NOT NULL UNIQUE, series_id TEXT NOT NULL REFERENCES catalog_series(id))',
     'CREATE TABLE IF NOT EXISTS variation_members (product INTEGER PRIMARY KEY REFERENCES product_identity(product), group_id TEXT NOT NULL REFERENCES variation_groups(id) ON DELETE CASCADE, selection TEXT NOT NULL, UNIQUE(group_id,selection))'
   ])await sql(query);
+  await migrateSeriesBoxes(sql);
   const migration=await sql("INSERT INTO store_migrations(name) VALUES('series-display-tags') ON CONFLICT(name) DO NOTHING RETURNING name");
   if(migration.length){
     for(const row of await sql('SELECT id,data FROM catalog_series')){
@@ -59,12 +89,19 @@ export async function saveCollection(sql,{kind,action,id,fields,previous},catalo
   id=old?.id||randomUUID();
   if(kind==='series'){
     const {tags,bullets,specifications,faqs,metaDescription=old?.metaDescription ?? ''}=fields;
+    const {warranty=old?.warranty??'',freeShipping=old?.freeShipping??false,emiAvailable=old?.emiAvailable??false}=fields;
+    const boxDimensions=fields.boxDimensions===undefined?(old?old.boxDimensions:''):boxSizeCm(fields.boxDimensions);
+    requireValue(boxDimensions!==null,'Enter positive dimensions in cm, for example 137 × 23 × 79.');
+    requireValue(typeof warranty==='string'&&warranty.length<=80,'Enter a warranty label of up to 80 characters.');
+    requireValue(typeof freeShipping==='boolean'&&typeof emiAvailable==='boolean','Choose whether to show EMI and free shipping.');
     requireValue(typeof metaDescription==='string','Enter a text meta description.');
     requireValue(Array.isArray(tags)&&tags.length===3&&tags.every(tag=>validText(tag)),'Enter exactly three non-empty Series tags.');
     requireValue(Array.isArray(bullets)&&bullets.every(b=>validText(b,2000)),'Complete each description bullet.');
     requireValue(Array.isArray(specifications)&&specifications.every(s=>validText(s?.name)&&validText(s?.value,4000)),'Complete each specification name and value.');
     requireValue(Array.isArray(faqs)&&faqs.every(f=>validText(f?.question,1000)&&validText(f?.answer,8000)),'Complete each FAQ question and answer.');
-    await sql('INSERT INTO catalog_series(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[id,JSON.stringify({name,metaDescription:metaDescription.trim(),tags:tags.map(tag=>tag.trim()),bullets,specifications,faqs})]);
+    const series={name,metaDescription:metaDescription.trim(),boxDimensions,warranty:warranty.trim(),freeShipping,emiAvailable,
+      tags:tags.map(tag=>tag.trim()),bullets,specifications,faqs};
+    await sql('INSERT INTO catalog_series(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[id,JSON.stringify(series)]);
     return;
   }
   const {mode,ids}=fields;

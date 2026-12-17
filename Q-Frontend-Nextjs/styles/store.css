@@ -508,8 +508,8 @@ html:has(#productViewer[open]){overflow:hidden}
 html:has(#allOffers[open]){overflow:hidden}
 
 
-.pdp-benefits ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:8px;margin:0;padding:18px 8px;border:1px solid var(--border-default);border-radius:10px;background:var(--bg-surface)}
-.pdp-benefits li{display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center;text-wrap:balance;font:var(--type-label)}
+.pdp-benefits ul{display:flex;justify-content:center;flex-wrap:wrap;list-style:none;gap:8px;margin:0;padding:18px 8px;border:1px solid var(--border-default);border-radius:10px;background:var(--bg-surface)}
+.pdp-benefits li{flex:1 1 0;min-width:0;display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center;text-wrap:balance;overflow-wrap:anywhere;font:var(--type-label)}
 .pdp-benefits li span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--bg-page);color:var(--state-success)}
 .pdp-benefits svg{width:28px;height:28px}
 @media(max-width:760px){
@@ -518,6 +518,10 @@ html:has(#allOffers[open]){overflow:hidden}
   .pdp-benefits li{font-size:.75rem;line-height:1.3}
   .pdp-benefits li span{width:42px;height:42px}
   .pdp-benefits svg{width:24px;height:24px}
+}
+@media(max-width:480px){
+  .pdp-benefits ul:has(li:nth-child(5)){row-gap:16px}
+  .pdp-benefits ul:has(li:nth-child(5)) li{flex:0 0 calc((100% - 8px)/3)}
 }
 
 .pdp-additional{margin-top:12px}

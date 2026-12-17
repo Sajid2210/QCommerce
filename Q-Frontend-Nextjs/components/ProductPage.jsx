@@ -172,8 +172,8 @@ function Product({ p, products, reviews, content }) {
       {!!p.stock && <div className="mobile-buy-bar" data-visible={pinned} inert={!pinned}>
         <button className="primary wide" onClick={() => buy(p, color)}>Buy now</button>
       </div>}
-      <Offers p={p} />
-      <Benefits />
+      <Offers p={p} series={series} />
+      <Benefits series={series} />
       <Specifications series={series} p={p} collection={collection} specs={specs} />
       <Reviews p={p} reviews={reviews}
       content={content} />

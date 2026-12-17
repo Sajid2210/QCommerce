@@ -1,82 +1,55 @@
 import { useRef, useState } from 'react';
 import { money } from '../lib/catalog.mjs';
 import {companyDetails} from '../lib/company.mjs';
-export function Benefits() {
+function Benefit({ label, children }) {
+  return (
+    <li>
+      <span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+          strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          {children}
+        </svg>
+      </span>
+      {label}
+    </li>
+  );
+}
+
+export function Benefits({ series }) {
+  const warranty = series?.warranty?.trim();
   return (
     <section className="pdp-benefits">
       <h2>Additional Benefits</h2>
       <ul>
-        <li>
-          <span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m12 2 3 1.5 3.4.5 1.2 3.2 2 2.8-1 3.3-.2 3.5-3 1.8-2.5 2.4-3.4-.6-3.4.1-2.1-2.7-2.7-2 .2-3.5-.5-3.4 2.5-2.4L7.4 4l3.4-.3Z" />
-              <path d="m9 15 6-7" />
-              <circle cx="9" cy="9" r="1.4" />
-              <circle cx="15" cy="14.5" r="1.4" />
-            </svg>
-          </span>
-          Exclusive Offers
-        </li>
-        <li>
-          <span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M2 5h12v12H8m-5 0H2v-4m12-6h4l4 5v5h-2m-4 0h-2M3 10h6m-8 2h5" />
-              <circle cx="6" cy="17" r="2" />
-              <circle cx="18" cy="17" r="2" />
-            </svg>
-          </span>
-          Free Shipping
-        </li>
-        <li>
-          <span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m12 2 8 4v6c0 5-4 8.5-8 10-4-1.5-8-5-8-10V6z" />
-              <path d="m8.5 11.5 2.5 2.5 4.5-5" />
-            </svg>
-          </span>
-          1 Year Frame Warranty
-        </li>
-        <li>
-          <span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M6 20V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3h-4V5a2 2 0 0 1 2-2M17 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1h10v1a2 2 0 0 0 2 2M9 14h5" />
-              <path d="m9 8 1.5 1.5L14 6" />
-            </svg>
-          </span>
-          GST Benefit
-        </li>
+        {series?.emiAvailable && (
+          <Benefit label="EMI Available">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M7 3v4m10-4v4M3 10h18M9 15.5l2 2 4-4" />
+          </Benefit>
+        )}
+        <Benefit label="Exclusive Offers">
+          <path d="m12 2 3 1.5 3.4.5 1.2 3.2 2 2.8-1 3.3-.2 3.5-3 1.8-2.5 2.4-3.4-.6-3.4.1-2.1-2.7-2.7-2 .2-3.5-.5-3.4 2.5-2.4L7.4 4l3.4-.3Z" />
+          <path d="m9 15 6-7" />
+          <circle cx="9" cy="9" r="1.4" />
+          <circle cx="15" cy="14.5" r="1.4" />
+        </Benefit>
+        {warranty && (
+          <Benefit label={warranty}>
+            <path d="m12 2 8 4v6c0 5-4 8.5-8 10-4-1.5-8-5-8-10V6z" />
+            <path d="m8.5 11.5 2.5 2.5 4.5-5" />
+          </Benefit>
+        )}
+        {series?.freeShipping && (
+          <Benefit label="Free Shipping">
+            <path d="M2 5h12v12H8m-5 0H2v-4m12-6h4l4 5v5h-2m-4 0h-2M3 10h6m-8 2h5" />
+            <circle cx="6" cy="17" r="2" />
+            <circle cx="18" cy="17" r="2" />
+          </Benefit>
+        )}
+        <Benefit label="GST Benefit">
+          <path d="M6 20V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3h-4V5a2 2 0 0 1 2-2M17 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1h10v1a2 2 0 0 0 2 2M9 14h5" />
+          <path d="m9 8 1.5 1.5L14 6" />
+        </Benefit>
       </ul>
     </section>
   );
@@ -116,7 +89,7 @@ function Offer({ offer }) {
     </article>
   );
 }
-export function Offers({ p }) {
+export function Offers({ p, series }) {
   const dialog = useRef(null),
     drag = useRef(null);
   const offers = [...(p.coupons || [])];
@@ -125,7 +98,9 @@ export function Offers({ p }) {
       title: 'Save ' + money(p.mrp - p.price),
       description: 'Already included in the selling price',
     });
-  offers.push({ title: 'Free shipping', description: 'Delivery charge ' + money(0) + ' at checkout' });
+  if (series?.freeShipping)
+    offers.push({ title: 'Free shipping', description: 'Delivery charge ' + money(0) + ' at checkout' });
+  if (!offers.length) return null;
   const cards = offers.map((offer, i) => <Offer key={i} offer={offer} />);
   return (
     <section className="pdp-offers">
@@ -249,7 +224,7 @@ export function Specifications({ p, series, specs }) {
         <summary>Additional Details</summary>
         <dl>
           {[
-            ['SKU', p.sku], ['Net Quantity', '1'], ['Box Dimensions', p.boxDimensions],
+            ['SKU', p.sku], ['Net Quantity', '1'], ['Box Dimensions', series?.boxDimensions ?? p.boxDimensions],
             ...Object.entries(companyDetails),
           ].map(([k, v]) => (
             <div key={k}>

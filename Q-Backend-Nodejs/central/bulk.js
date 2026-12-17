@@ -1,4 +1,4 @@
-const originalProductColumns=['Title','Slug','SKU','Category','Subcategory','Series','Regular price','Sale price','Stock','Model','Box dimensions','Color name','Primary HEX','Second HEX','Gallery paths','Featured','Best seller'];
+const originalProductColumns=['Title','Slug','SKU','Category','Subcategory','Series','Regular price','Sale price','Stock','Model','Color name','Primary HEX','Second HEX','Gallery paths','Featured','Best seller'];
 const driveColumns=Array.from({length:5},(_,i)=>'Drive image '+(i+1));
 const productColumns=[...originalProductColumns.filter(name=>name!=='Gallery paths'),...driveColumns];
 function catalogChoices(){
@@ -13,6 +13,7 @@ function catalogChoices(){
 async function productTemplate(){
   const notes=['Enter up to 250 products on the Products sheet, one SKU per row.',
     'Choose Category first, then Subcategory and Series. Download a fresh template after catalog changes.',
+    'Set box dimensions in cm and additional benefits under Manage Series.',
     'Model, Second HEX and Slug are optional. An empty slug is generated from Title.',
     'Enter a color name and a primary #RRGGBB. For two-tone paint, enter a second #RRGGBB.',
     'Enter whole numbers for prices and stock, including zero where applicable.',
@@ -32,7 +33,12 @@ async function readProductSheet(file){
   });
   const {rows:sheet}=await api('workbook-read',{data:encoded});
   const header=sheet.shift();
-  const legacy=header?.[1][14]==='Gallery paths';
+  // Ignore the former per-product size in older templates without shifting paint or image fields.
+  if(header?.[1][10]==='Box dimensions'){
+    header[1].splice(10,1);
+    for(const [,values] of sheet)values.splice(10,1);
+  }
+  const legacy=header?.[1][13]==='Gallery paths';
   const columns=legacy?originalProductColumns:productColumns.slice(0,-5);
   const driveStart=columns.length;
   if(header?.[0]!==1||columns.some((v,i)=>header[1][i]!==v)||
@@ -40,8 +46,8 @@ async function readProductSheet(file){
   const {mains,series}=catalogChoices(),rows=[];
   for(const [n,values] of sheet){
     const fail=msg=>{throw Error('Row '+n+': '+msg)};
-    const [name,slug,sku,category,subcategory,seriesLabel,mrp,sale,stock,model,boxDimensions,colorName,primary,second]=values;
-    const gallery=legacy?values[14]:'';
+    const [name,slug,sku,category,subcategory,seriesLabel,mrp,sale,stock,model,colorName,primary,second]=values;
+    const gallery=legacy?values[13]:'';
     const [featured,bestSeller]=values.slice(driveStart-2,driveStart);
     const main=mains.find(c=>c.label===category),sub=main?.children.find(c=>c.label===subcategory),group=series.find(s=>s.label===seriesLabel);
     if(!main||!sub||!group)fail('Choose a current category, matching subcategory and series.');
@@ -50,7 +56,7 @@ async function readProductSheet(file){
     function flag(v){if(v&&!/^(yes|no)$/i.test(v))fail('Use Yes or No for storefront settings.');return /^yes$/i.test(v)}
     const links=values.slice(driveStart,driveStart+5);
     if(links.some(Boolean)&&!header[1][driveStart])fail('Download the latest template for Drive image columns.');
-    rows.push({row:n,links,fields:{name,slug:slug||makeSlug(name),sku,categoryId:sub.id,seriesId:group.id,mrp:number(mrp,'regular price'),sale:number(sale,'sale price'),stock:number(stock,'stock'),model,boxDimensions,
+    rows.push({row:n,links,fields:{name,slug:slug||makeSlug(name),sku,categoryId:sub.id,seriesId:group.id,mrp:number(mrp,'regular price'),sale:number(sale,'sale price'),stock:number(stock,'stock'),model,
       colors:[{key:makeSlug(colorName),name:colorName,paints:[primary,second].filter(Boolean)}],images:gallery.split(/[,\n]/).map(s=>s.trim()).filter(Boolean),featured:flag(featured),bestSeller:flag(bestSeller)}});
   }
   if(!rows.length||rows.length>250)throw Error('Enter 1 to 250 products.');

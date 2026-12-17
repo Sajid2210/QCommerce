@@ -2,7 +2,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {RequestError} from './commerce.mjs';
 
-import {catalogCollections,saveCollection,saveIdentity} from './catalog-management.mjs';
+import {boxSizeCm,catalogCollections,saveCollection,saveIdentity} from './catalog-management.mjs';
 
 const seed=JSON.parse(await readFile(new URL('./home-seed.json',import.meta.url),'utf8'));
 const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -87,6 +87,8 @@ export function presentProduct(row,categories,series=[]){
   const p=JSON.parse(row.data), c=categories.find(v=>v.id===p.categoryId);
   const collectionPath=categoryPath(c,categories);
   const linked=series.find(s=>s.id===p.seriesId);
+  if(linked || p.boxDimensions!=null)p.boxDimensions=linked?.boxDimensions??boxSizeCm(p.boxDimensions)??'';
+  if(linked)p.emiAvailable=linked.emiAvailable===true;
   return {...p,...(linked?{series:linked.name}:{}),bikesSlug:categories.find(v=>v.id==='bikes')?.slug||'bikes',category:c.id==='gear' && c.title==='Gear'?(categories.find(v=>v.id===c.parent)?.title||c.title):c.title,collectionPath,path:collectionPath+'/'+p.slug,price:row.price,stock:row.stock};
 }
 const allowed={
@@ -94,7 +96,7 @@ const allowed={
   banners:['desktop','mobile','path','alt'],
   promos:['title','description','button','path','image','active'],
   blogs:['title','slug','image','category','summary','details','status','featured'],
-  products:['name','slug','categoryId','mrp','sale','stock','images','sku','seriesId','boxDimensions','model','colors','featured','bestSeller']
+  products:['name','slug','categoryId','mrp','sale','stock','images','sku','seriesId','model','colors','featured','bestSeller']
 };
 function validatePaths(categories,products){
   const paths=new Set();
@@ -220,7 +222,7 @@ async function mutateRecord(sql,{kind,action,id,fields={},ids,previous,visible,i
         check(!products.some(v=>v.id!==p.id && v.slug===p.slug),'This product slug already exists.');
         check(c.series.some(s=>s.id===p.seriesId),'Select an existing Series.');
         check(c.categories.some(cat=>cat.parent && cat.id===p.categoryId),'Select a subcategory.');
-        check(text(p.boxDimensions),'Enter box dimensions including the unit.');
+        if(p.seriesId!==original.seriesId)delete p.boxDimensions;
         check(p.model==null || typeof p.model==='string' && p.model.length<=180,'Enter a valid model.');
         check(Array.isArray(p.colors)&&p.colors.length===1,'Choose exactly one color.');
         check(old || ['stock','mrp','sale','featured','bestSeller'].every(k=>Object.hasOwn(fields,k)),'Complete prices, stock and homepage settings.');

@@ -157,9 +157,9 @@ function editor(kind,record){
     html+=field('sku','SKU',r.sku,'text','required')+select('seriesId','Series',[['','Select Series'],...data.series.map(s=>[s.id,s.name])],r.seriesId)+'</div></fieldset>';
     html+='<fieldset class="product-section"><legend>Pricing and inventory</legend><div class="product-fields">'+field('mrp','Regular price (₹)',r.id!=null?r.mrp:'','number','min="0" required')+field('sale','Sale price (₹)',r.price,'number','min="0" required')+field('stock','Available units',r.stock,'number','min="0" required');
     html+='</div></fieldset><fieldset class="product-section"><legend>Product attributes</legend><div class="product-fields">';
-    html+=field('model','Model (optional)',r.model)+field('boxDimensions','Box dimensions (include unit)',r.boxDimensions,'text','required');
+    html+=field('model','Model (optional)',r.model);
     html+='</div>';
-    if(!r.seriesId && record)html+='<p class="hint">Complete SKU, dimensions and Series to upgrade this product. Previous series: '+safe(r.series||'Unassigned')+'. Previous model group: '+safe(r.type)+'</p>';
+    if(!r.seriesId && record)html+='<p class="hint">Complete SKU and Series to upgrade this product. Previous series: '+safe(r.series||'Unassigned')+'. Previous model group: '+safe(r.type)+'</p>';
     html+='<div id="colourRows"></div></fieldset>';
     html+=mediaBox('images','Gallery — first image is main',r.images??(r.id!=null?['/media/product-'+r.id+'.jpg']:[]),true);
     html+='<fieldset class="product-section"><legend>Storefront settings</legend><div class="product-fields">';
@@ -352,8 +352,18 @@ function collectionEditor(kind,record,current){
     ['faqs','FAQs','Add FAQ',['Question','Answer']]
   ];
   if(isSeries){
-    body+='<label>Meta description<textarea name="metaDescription" aria-describedby="seriesMetaHelp">'+safe(r.metaDescription)+'</textarea><small id="seriesMetaHelp">Used on every product page in this series.</small></label>';
-    body+='</div></fieldset><fieldset class="product-section"><legend>Product tags (all three required)</legend><div class="tag-fields">'+[0,1,2].map(i=>'<label>Tag '+(i+1)+'<input name="tag" required maxlength="180" value="'+safe(r.tags?.[i])+'"></label>').join('')+'</div></fieldset>';
+    const sizes=record && r.boxDimensions==null
+      ? [...new Set(data.products.filter(p=>p.seriesId===r.id).map(p=>p.boxDimensions).filter(Boolean))] : [];
+    body+='<label>Box dimensions (cm)<input name="boxDimensions" maxlength="80" placeholder="137 × 23 × 79" aria-describedby="seriesBoxHelp" value="'+safe(r.boxDimensions?.replace(/ cm$/i,''))+'">'+
+      '<small id="seriesBoxHelp">Length × width × height. We add cm automatically.'+
+      (sizes.length?' Current sizes are '+safe(sizes.join(' · '))+'. Leave blank to keep them or enter one size for the whole series.':'')+'</small></label>';
+    body+='<label class="series-meta">Meta description<textarea name="metaDescription" aria-describedby="seriesMetaHelp">'+safe(r.metaDescription)+'</textarea><small id="seriesMetaHelp">Used on every product page in this series.</small></label>';
+    body+='</div></fieldset><fieldset class="product-section"><legend>Additional Benefits</legend><div class="product-fields">'+
+      '<label>Warranty label (optional)<input name="warranty" maxlength="80" placeholder="1 Year Frame Warranty" value="'+safe(r.warranty)+'"><small>Leave blank to hide the warranty icon.</small></label>'+
+      '<div class="series-benefits"><label class="sku-choice"><input name="emiAvailable" type="checkbox" '+(r.emiAvailable?'checked':'')+'> EMI Available</label>'+
+      '<label class="sku-choice"><input name="freeShipping" type="checkbox" '+(r.freeShipping?'checked':'')+'> Free Shipping</label></div>'+
+      '</div><small>Exclusive Offers and GST Benefit always appear.</small></fieldset>';
+    body+='<fieldset class="product-section"><legend>Product tags (all three required)</legend><div class="tag-fields">'+[0,1,2].map(i=>'<label>Tag '+(i+1)+'<input name="tag" required maxlength="180" value="'+safe(r.tags?.[i])+'"></label>').join('')+'</div></fieldset>';
     for(const [key,title,label] of sections)body+='<fieldset class="product-section"><legend>'+title+'</legend><div id="'+key+'"></div>'+button(label,'data-append="'+key+'"')+'</fieldset>';
   }else{
     body+='<label>Variation type<select name="mode" required>'+options([['','Select type'],...Object.entries(modes)],r.mode||'')+'</select></label></div></fieldset><fieldset class="product-section"><legend>Linked products <span id="memberCount"></span></legend><label>Search existing SKUs<input type="search" id="skuSearch"></label><div id="skuChoices"></div></fieldset>';
@@ -397,6 +407,11 @@ function collectionEditor(kind,record,current){
     e.preventDefault();const fields={name:form.elements.namedItem('name').value};
     if(isSeries){
       fields.metaDescription=form.elements.metaDescription.value.trim();
+      const size=form.elements.boxDimensions.value.trim();
+      if(size || !record || r.boxDimensions!=null)fields.boxDimensions=size;
+      fields.warranty=form.elements.warranty.value.trim();
+      fields.emiAvailable=form.elements.emiAvailable.checked;
+      fields.freeShipping=form.elements.freeShipping.checked;
       fields.tags=new FormData(form).getAll('tag').map(value=>value.trim());
       for(const [key] of sections)fields[key]=[...$(key).children].map(row=>{
         const [a,b]=[...row.querySelectorAll('input')].map(el=>el.value.trim());

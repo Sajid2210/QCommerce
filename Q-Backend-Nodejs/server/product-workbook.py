@@ -114,7 +114,7 @@ def read(payload):
             for cell_link in worksheet_xml.iterfind(".//{*}hyperlink"):
                 address = cell_link.get("ref","")
                 dest = external.get(cell_link.get("{"+DOC+"}id"))
-                if re.fullmatch(r"[Q-V][0-9]+",address) and dest:
+                if re.fullmatch(r"[P-V][0-9]+",address) and dest:
                     links[address] = dest
         result = []
         for row in worksheet_xml.iterfind(".//{*}sheetData/{*}row"):
