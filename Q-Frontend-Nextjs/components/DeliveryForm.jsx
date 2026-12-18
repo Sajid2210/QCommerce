@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { storeRequest } from '../lib/catalog.mjs';
 
-import { CheckoutHeader } from './Storefront';
+import { StoreHeader } from './Storefront';
+import { PurchaseBreadcrumb } from './Purchase';
 import EmailVerification from './EmailVerification';
 
 export default function DeliveryForm({ address, account, onVerified, onSave, onCancel }) {
@@ -104,7 +105,8 @@ export default function DeliveryForm({ address, account, onVerified, onSave, onC
         leave();
       }}
     >
-      <CheckoutHeader addressStep />
+      <StoreHeader checkout />
+      <PurchaseBreadcrumb checkout />
       <form id="deliveryForm" className="purchase-card form" onSubmit={submit} onChange={scheduleLead} onBlur={scheduleLead}>
         <h2 id="deliveryHeading">Delivery address</h2>
         <small>We save your name, phone and cart for checkout assistance as you enter them.</small>

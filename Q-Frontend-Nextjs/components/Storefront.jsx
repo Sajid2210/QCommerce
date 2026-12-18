@@ -13,22 +13,65 @@ const StorePanel = lazy(() => import('./StorePanel'));
 const Store = createContext(null);
 export const useStore = () => useContext(Store);
 
-export function CheckoutHeader({ addressStep = false }) {
+function RiderWipe() {
+  const [sprite, setSprite] = useState('');
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+
+    // Keep the first render text-only. Start both animations together once the artwork is available.
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.onload = () => setSprite(image.src);
+    const load = () => { image.src = '/media/rider-wipe.svg'; };
+    if (document.readyState === 'complete') load();
+    else window.addEventListener('load', load, { once: true });
+    return () => {
+      image.onload = null;
+      window.removeEventListener('load', load);
+    };
+  }, []);
+
   return (
-    <>
-      <header className="checkout-header">
-        <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC <span>RIDES</span></a>
-        <strong><Icon name="lock" /> Secure checkout</strong>
-        <a href="/page/contact-us" target="_blank" rel="noopener">Help</a>
-      </header>
-      <ol className="checkout-steps" aria-label="Checkout progress">
-        <li><Icon name="check" /><a href="/cart">Cart</a></li>
-        <li aria-current={addressStep ? 'step' : undefined}>
-          {!addressStep && <Icon name="check" />}Address
-        </li>
-        <li aria-current={addressStep ? undefined : 'step'}>Payment</li>
-      </ol>
-    </>
+    <span className={sprite ? 'ride-logo is-ready' : 'ride-logo'}>
+      <span className="ride-name" data-label="QUESEC RIDES">QUESEC <span>RIDES</span></span>
+      {sprite && (
+        <span className="ride-window" aria-hidden="true">
+          <span className="ride-pass">
+            <span className="ride-frame"><img src={sprite} alt="" width="960" height="152" /></span>
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function StoreHeader({ checkout = false, animateLogo = false, away = false, show, count }) {
+  return (
+    <header className={'store-header' + (checkout ? ' checkout-header' : '') + (away ? ' is-away' : '')}>
+      {!checkout && (
+        <div className="identity">
+          <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>
+            <Icon name="menu" />
+          </button>
+        </div>
+      )}
+      <a className="store-wordmark" href="/" aria-label="Quesec Rides home">
+        {animateLogo ? <RiderWipe /> : 'QUESEC RIDES'}
+      </a>
+      {!checkout && (
+        <div id="tools">
+          <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
+            <Icon name="search" />
+            <span>Search</span>
+          </button>
+          <a href="/cart" data-act="bag" aria-label={'Cart, ' + count + ' items'}>
+            <Icon name="bag" count={count} />
+            <span>Cart</span>
+          </a>
+        </div>
+      )}
+      {checkout && <strong className="checkout-secure"><Icon name="lock" /> Secure checkout</strong>}
+    </header>
   );
 }
 
@@ -120,26 +163,7 @@ export function Storefront({ products, children, content, isProductPage, purchas
   }
   return (
     <Store.Provider value={{ products, content, saved, toggle, buy, browse, show, cart, setCart, cartLoadError, purchase, shelves }}>
-      {pathname === '/checkout' ? <CheckoutHeader /> : (
-        <header className={'store-header' + (away ? ' is-away' : '')}>
-          <div className="identity">
-            <button id="menuOpen" className="icon" aria-label="Open menu" onClick={() => show('menu')}>
-              <Icon name="menu" />
-            </button>
-          </div>
-          <a className="store-wordmark" href="/" aria-label="Quesec Rides home">QUESEC RIDES</a>
-          <div id="tools">
-            <button id="searchOpen" aria-label="Search products" onClick={() => show('search')}>
-              <Icon name="search" />
-              <span>Search</span>
-            </button>
-            <a href="/cart" data-act="bag" aria-label={'Cart, ' + count + ' items'}>
-              <Icon name="bag" count={count} />
-              <span>Cart</span>
-            </a>
-          </div>
-        </header>
-      )}
+      <StoreHeader checkout={pathname === '/checkout'} animateLogo={!isCheckout} away={away} show={show} count={count} />
       {children}
       {pathname !== '/cart' && !isCheckout && (
         <a className={'whatsapp-help' + (isProductPage ? ' product-help' : '')}

@@ -4,10 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from './Storefront';
 import { money, photo, storeRequest } from '../lib/catalog.mjs';
 
+export function PurchaseBreadcrumb({ checkout = false }) {
+  return (
+    <Breadcrumb>
+      <a href="/">Home</a> /{' '}
+      {checkout && <><a href="/cart">Cart</a> /{' '}</>}
+      <span aria-current="page">{checkout ? 'Checkout' : 'Your cart'}</span>
+    </Breadcrumb>
+  );
+}
+
 export function PurchaseLayout({ checkout = false, confirmed = false, children }) {
   const main = useRef(null);
   useEffect(() => {
-    if (checkout) return;
     const header = document.querySelector('.store-header');
     if (!header) return;
     const measure = () =>
@@ -16,17 +25,14 @@ export function PurchaseLayout({ checkout = false, confirmed = false, children }
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     return () => observer.disconnect();
-  }, [checkout]);
+  }, []);
   const title = checkout ? 'Checkout' : 'Your cart';
   return (
     <main ref={main} id="purchasePage" data-route={checkout ? '/checkout' : '/cart'}>
       <Head>
         <title>{`${confirmed ? 'Order confirmed' : title} | Quesec Rides`}</title>
       </Head>
-      {!checkout && <Breadcrumb>
-        <a href="/">Home</a> /{' '}
-        <span aria-current="page">{title}</span>
-      </Breadcrumb>}
+      <PurchaseBreadcrumb checkout={checkout} />
       {confirmed && <h1>Order confirmed</h1>}
       <div id="purchaseBody">{children}</div>
     </main>

@@ -9,7 +9,8 @@ export default {
   async headers() {
     return [
       {source:'/fonts/:file*',headers:[{key:'Cache-Control',value:'public, max-age=2592000'}]},
-      {source:'/media/amazon.svg',headers:[{key:'Cache-Control',value:'public, max-age=2592000'}]}
+      {source:'/media/amazon.svg',headers:[{key:'Cache-Control',value:'public, max-age=2592000'}]},
+      {source:'/media/rider-wipe.svg',headers:[{key:'Cache-Control',value:'public, max-age=2592000'}]}
     ];
   },
   async rewrites() {

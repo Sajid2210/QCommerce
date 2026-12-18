@@ -11,6 +11,18 @@ import {itemData, trackingContext, trackActivity} from '../lib/meta-events';
 import Icon from '../components/StoreIcon';
 import { companyDetails, whatsappUrl } from '../lib/company.mjs';
 import CartCoupons from '../components/CartCoupons';
+
+// Leave room for the fixed phone bar even when the button label or payment errors wrap.
+function measurePaymentBar(bar) {
+  if (!bar) return;
+  const layout = bar.closest('.checkout-layout');
+  const measure = () => layout.style.setProperty('--payment-bar-height', bar.offsetHeight + 'px');
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(bar);
+  return () => observer.disconnect();
+}
+
 export function getServerSideProps(context) {
   const { receipt } = context.query;
   if (typeof receipt === 'string' && /^[a-f0-9-]{36}$/.test(receipt)) {
@@ -233,13 +245,15 @@ export default function Checkout({purchase: initial}) {
                 <span><strong>Transit damage protection</strong>Report damage within 5 days of delivery.</span>
                 <Icon name="next" />
               </a>
-              <div className="checkout-action">
-                <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
-                  <Icon name="lock" />
-                  {busy ? (onlinePayment ? 'Processing payment.' : 'Placing order.') : orderLabel}
-                </button>
-                <p id="orderError" role="alert">{error}</p>
-                {error && <a className="textbtn" href="/checkout">Reload checkout</a>}
+              <div className="checkout-payment">
+                <div className="checkout-action" ref={measurePaymentBar}>
+                  <button className="primary wide" disabled={!!attempt || busy || !purchase.couponReady} onClick={placeOrder}>
+                    <Icon name="lock" />
+                    {busy ? (onlinePayment ? 'Processing payment.' : 'Placing order.') : orderLabel}
+                  </button>
+                  <p id="orderError" role="alert">{error}</p>
+                  {error && <a className="textbtn" href="/checkout">Reload checkout</a>}
+                </div>
                 <p className="checkout-consent">
                   By placing your order, you agree to our <a href="/page/terms-and-conditions" target="_blank" rel="noopener">Terms</a> and <a href="/page/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.
                   {' '}<a href="/page/refund-policy" target="_blank" rel="noopener">Refund policy</a>

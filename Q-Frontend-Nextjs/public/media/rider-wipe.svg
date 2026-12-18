@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="152" viewBox="0 0 960 152" fill="#0b0d10" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Eight 120 x 76 poses per row. Row 1 pedals, row 2 accelerates. -->
+  <defs>
+    <g id="wipe">
+      <path fill="white" d="M-26 7H41L28 67H-39ZM-19 25L-53 28L-22 29ZM-23 35L-60 38L-19 39ZM-22 45L-52 48L-23 49Z"/>
+      <path d="M-21 26L-51 28H-22ZM-21 46L-49 48H-22Z"/>
+      <path fill="#c9271c" d="M-19 36L-58 38H-20Z"/>
+    </g>
+    <g id="wheel" fill="none">
+      <path stroke="#747a7d" stroke-width="1.5" d="M0-31V31M-31 0H31M-22-22L22 22M-22 22L22-22"/>
+      <circle r="31" stroke="#0b0d10" stroke-width="6"/>
+      <path stroke="#ed2818" stroke-width="2.5" d="M30 0Q30 14 19 23M-30 0Q-30-14-19-23"/>
+      <circle r="6" stroke="#555" stroke-width="2"/>
+    </g>
+    <g id="knobby">
+      <use xlink:href="#wheel"/>
+      <circle r="34" stroke="#111315" stroke-width="5" stroke-dasharray="5 4.29" fill="none"/>
+    </g>
+    <g id="frame">
+      <path fill="none" stroke="#111315" stroke-width="5" d="M0 0L33-36L43 5ZM28-53L43 5M87-58L111 0M86-60L108-65"/>
+      <path fill="#e32619" fill-rule="evenodd" d="M33-37L88-55L93-42L43 7L1 2V-3L38 2ZM38-32L45-6L82-45Z"/>
+      <path stroke="#0b0d10" stroke-width="3.5" d="M39-26L59-27"/>
+      <path stroke="#c9271c" stroke-width="6" d="M100-26L109-4"/>
+      <path d="M14-55Q12-58 19-58L43-56L44-53L18-50Z"/>
+      <circle cx="43" cy="5" r="8" stroke="#111315" stroke-width="3" fill="white"/>
+    </g>
+    <g id="cyclist">
+      <path d="M20-55Q15-63 25-74Q41-91 63-96L76-93L91-101L93-86L75-78L90-60L104-68L110-59L88-50L67-77L58-70L45-52Z"/>
+      <path fill="#e32619" d="M25-74Q40-92 64-97Q80-100 86-68L74-64L66-79L59-77L44-61Z"/>
+      <path fill="white" d="M23-76L47-66L44-62L21-72ZM39-81L61-94L57-87ZM72-69L86-72L87-67L74-64Z"/>
+      <path d="M79-102L97-109L108-98L112-86L108-85L107-79L95-80L89-86L82-86ZM78-92Q70-93 69-103Q77-121 99-115Q109-114 114-103L121-101L110-98L96-98L87-91Z"/>
+      <path fill="#e32619" d="M73-104Q83-119 99-113L108-108L95-110L85-103ZM91-95L110-98L107-91L99-91Z"/>
+      <path fill="white" d="M76-100L90-101L84-97L73-98ZM93-94L109-97L101-93Z"/>
+    </g>
+    <g id="moto">
+      <path stroke="#111315" stroke-width="10" d="M0-2L49-1"/>
+      <path stroke="#bfc6cc" stroke-width="4.5" d="M0-2L49-3M19-5L43-41"/>
+      <path d="M14-38L46-3L78-3L96-45L59-51Z"/>
+      <path fill="#68717a" d="M30-31L46-8L67-8L80-24L75-42Z"/>
+      <path fill="none" d="M71-30C92-30 91-8 75-9C48-9 51-43 10-39L-10-45" stroke="#bfc6cc" stroke-width="4"/>
+      <path fill="#e32619" d="M-20-57L21-51L46-49L81-65L104-53L95-40L76-28L38-34L9-48L-10-51Z"/>
+      <path d="M-8-54L20-51L49-50L73-62L87-62L80-54L51-44L8-49Z"/>
+      <path fill="white" d="M0-48L35-46L54-42L42-31L19-36ZM48-41L79-50L67-37L91-44L77-33L83-38L66-30Z"/>
+      <path stroke="#111315" stroke-width="7" d="M89-72L120-2M89-71L95-81H102"/>
+      <path stroke="#d9a558" stroke-width="3.8" d="M94-62L109-26"/>
+      <path fill="#e32619" d="M103-41L121-6L115-8L101-35ZM99-49Q116-54 145-41L126-43L108-40L98-36L84-38ZM91-83L106-85L110-79L97-77Z"/>
+      <path d="M94-67L108-64L114-47L101-49ZM21-68Q20-80 40-88L73-54L74-37L60-11L68-3L68 2L41 1L40-9L49-34L52-39Z"/>
+      <path fill="white" d="M99-65L107-62L112-49L103-52ZM57-34L68-33L54-12L56-6L46-6Z"/>
+      <path fill="#c9271c" d="M28-72L60-52L54-52ZM51-29L62-26L57-22L48-25Z"/>
+    </g>
+    <g id="helmet">
+      <path d="M19-65Q13-72 24-86Q35-98 59-105L73-112L82-101L71-88L95-84L98-78L59-62L48-81L37-63Z"/>
+      <path fill="#e32619" d="M22-84Q34-99 60-106L72-103L63-85L50-83L36-71ZM57-99L70-95L63-74L83-81L85-76L56-65Z"/>
+      <path fill="white" d="M21-84L40-79L33-73L19-79ZM27-85L53-98L43-89L54-90L35-81Z"/>
+      <path d="M68-101L63-114Q63-128 78-132Q94-136 104-124L117-124L112-118L100-114L100-108L107-102L104-92L86-95L75-103Z"/>
+      <path fill="white" d="M65-118L73-129L88-131L99-126L85-126L74-117ZM85-115L99-117L97-109L88-110Z"/>
+      <path fill="#e32619" d="M65-123L75-132L93-132L101-126L84-128L78-123ZM66-116L84-119L102-121L94-115L72-111ZM81-109L102-104L104-101L94-100L100-96L88-99Z"/>
+    </g>
+    <g id="leg0" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L68 -42"/><path stroke-width="10" d="M68 -42L53 -1"/><path stroke-width="7" d="M51 0l13 3"/></g>
+    <g id="leg1" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L62 -32"/><path stroke-width="10" d="M62 -32L48 10"/><path stroke-width="7" d="M46 11l13 3"/></g>
+    <g id="leg2" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L55 -25"/><path stroke-width="10" d="M55 -25L37 15"/><path stroke-width="7" d="M35 16l13 3"/></g>
+    <g id="leg3" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L53 -24"/><path stroke-width="10" d="M53 -24L26 10"/><path stroke-width="7" d="M24 11l13 3"/></g>
+    <g id="leg4" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L57 -27"/><path stroke-width="10" d="M57 -27L21 -1"/><path stroke-width="7" d="M19 0l13 3"/></g>
+    <g id="leg5" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L64 -34"/><path stroke-width="10" d="M64 -34L26 -12"/><path stroke-width="7" d="M24 -11l13 3"/></g>
+    <g id="leg6" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L70 -46"/><path stroke-width="10" d="M70 -46L37 -17"/><path stroke-width="7" d="M35 -16l13 3"/></g>
+    <g id="leg7" fill="none" stroke="currentColor"><path stroke-width="16" d="M28-60L71 -50"/><path stroke-width="10" d="M71 -50L48 -12"/><path stroke-width="7" d="M46 -11l13 3"/></g>
+  </defs>
+  <g transform="translate(60 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(0)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(0)"/>
+      <use xlink:href="#leg4" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M27 5L59 5"/>
+      <use xlink:href="#leg0"/><use xlink:href="#cyclist" y="0"/>
+    </g>
+  </g>
+  <g transform="translate(180 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(67.5)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(67.5)"/>
+      <use xlink:href="#leg5" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M32 -6L54 16"/>
+      <use xlink:href="#leg1"/><use xlink:href="#cyclist" y="2"/>
+    </g>
+  </g>
+  <g transform="translate(300 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(135)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(135)"/>
+      <use xlink:href="#leg6" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M43 -11L43 21"/>
+      <use xlink:href="#leg2"/><use xlink:href="#cyclist" y="0"/>
+    </g>
+  </g>
+  <g transform="translate(420 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(202.5)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(202.5)"/>
+      <use xlink:href="#leg7" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M54 -6L32 16"/>
+      <use xlink:href="#leg3"/><use xlink:href="#cyclist" y="-2"/>
+    </g>
+  </g>
+  <g transform="translate(540 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(270)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(270)"/>
+      <use xlink:href="#leg0" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M59 5L27 5"/>
+      <use xlink:href="#leg4"/><use xlink:href="#cyclist" y="0"/>
+    </g>
+  </g>
+  <g transform="translate(660 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(337.5)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(337.5)"/>
+      <use xlink:href="#leg1" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M54 16L32 -6"/>
+      <use xlink:href="#leg5"/><use xlink:href="#cyclist" y="2"/>
+    </g>
+  </g>
+  <g transform="translate(780 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(405)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(405)"/>
+      <use xlink:href="#leg2" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M43 21L43 -11"/>
+      <use xlink:href="#leg6"/><use xlink:href="#cyclist" y="0"/>
+    </g>
+  </g>
+  <g transform="translate(900 0)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.65 51.2) scale(.318)">
+      <use xlink:href="#wheel" transform="rotate(472.5)"/><use xlink:href="#wheel" transform="translate(111 0) rotate(472.5)"/>
+      <use xlink:href="#leg3" color="#3c4248"/><use xlink:href="#frame"/>
+      <path stroke="#111315" stroke-width="4" d="M32 16L54 -6"/>
+      <use xlink:href="#leg7"/><use xlink:href="#cyclist" y="-2"/>
+    </g>
+  </g>
+  <g transform="translate(60 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(0)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(0)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="0"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 56l-2 -1h2ZM-37 59l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(180 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(67.5)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(67.5)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="2"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 57l-2 -1h2ZM-37 58l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(300 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(135)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(135)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="0"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 58l-2 -1h2ZM-37 56l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(420 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(202.5)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(202.5)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="-2"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 57l-2 -1h2ZM-37 54l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(540 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(270)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(270)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="0"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 56l-2 -1h2ZM-37 53l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(660 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(337.5)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(337.5)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="2"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 55l-2 -1h2ZM-37 54l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(780 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(405)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(405)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="0"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 54l-2 -1h2ZM-37 56l-1 -1h2Z"/>
+  </g>
+  <g transform="translate(900 76)">
+    <use xlink:href="#wipe"/>
+    <g transform="translate(-17.64 53.5) scale(.294)">
+      <use xlink:href="#knobby" transform="scale(.82) rotate(472.5)"/><use xlink:href="#knobby" transform="translate(120 -2) scale(.88) rotate(472.5)"/>
+      <use xlink:href="#moto"/><use xlink:href="#helmet" y="-2"/>
+    </g>
+    <path fill="#c9271c" d="M-24 61l-3 -2h3ZM-31 55l-2 -1h2ZM-37 58l-1 -1h2Z"/>
+  </g>
+</svg>
