@@ -18,7 +18,7 @@ function reviewValues(body){
   const fields=[['name',80],['title',120],['description',2000]];
   return fields.map(([field,limit])=>{
     const value=body[field];
-    if(typeof value!=='string'||!value.trim()||value.length>limit)reject(400,'Check the review '+field+'.');
+    if(typeof value!=='string'||!value.trim()||value.length>limit)reject(400,'Enter a review '+field+' (1 to '+limit+' characters).');
     return value.trim();
   });
 }
@@ -222,6 +222,37 @@ export function commerce(db,deliver,gateway=gateways) {
     async reviews(product){
       const rows=await db.sql('SELECT id,name,title,description,half_stars FROM product_reviews WHERE product=? ORDER BY created_at DESC,id DESC',[product]);
       return rows.map(({id,...review})=>({...review,sample:id.startsWith('sample-'),adminAdded:id.startsWith('admin-')}));
+    },
+    async importReviews(rows){
+      if(!Array.isArray(rows)||!rows.length||rows.length>250)reject(400,'Enter 1 to 250 reviews in the workbook.');
+      return db.transaction(async sql=>{
+        // Serialize SKU lookup with catalog edits, including product removal and SKU changes.
+        await sql('UPDATE store_content SET id=id WHERE id=1');
+        const products=new Map((await sql('SELECT sku_key,product FROM product_identity')).map(p=>[p.sku_key,p.product]));
+        const records=[],errors=[],created=new Date().toISOString();
+        for(const [row,[sku,name,stars,title,description]] of rows){
+          if(!Number.isSafeInteger(row)||row<2)reject(400,'Invalid worksheet row.');
+          try{
+            if(!sku.trim())reject(400,'Enter a product SKU.');
+            const product=products.get(sku.trim().toLowerCase());
+            if(product===undefined)reject(400,'Unknown product SKU "'+sku.slice(0,80)+'".');
+            const rating=Number(stars);
+            if(!/^[1-5](?:\.[05]0*)?$/.test(stars)||rating>5)reject(400,'Choose a rating from 1 to 5 in steps of 0.5.');
+            const values=reviewValues({product,rating,name,title,description});
+            const fields=[product,...values,rating*2];
+            // The same row can be safely retried without replacing a review edited in Q-central.
+            records.push(['admin-import-'+digest(JSON.stringify(fields)),...fields,created]);
+          }catch(error){
+            if(!(error instanceof RequestError))throw error;
+            errors.push('Row '+row+': '+error.message);
+          }
+        }
+        if(errors.length)reject(400,['No reviews imported.',...errors.slice(0,8),
+          ...(errors.length>8?['And '+(errors.length-8)+' more invalid rows.']:[])].join('\n'));
+        const inserted=await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES '+
+          records.map(()=>'(?,?,?,?,?,?,?)').join(',')+' ON CONFLICT(id) DO NOTHING RETURNING id',records.flat());
+        return {count:inserted.length,skipped:rows.length-inserted.length};
+      });
     },
     async manageReview(body){
       const {action,id,product,rating,previous}=body;

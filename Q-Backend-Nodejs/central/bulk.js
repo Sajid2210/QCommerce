@@ -21,17 +21,22 @@ async function productTemplate(){
     'Set Drive access to Anyone with the link. Use a downloadable image up to 5.9 MB. Images are converted to WebP.',
     'Featured and Best seller accept Yes or No. A blank cell means No.'];
   const result=await api('workbook-template',{...catalogChoices(),headers:productColumns,notes});
-  const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));
+  downloadWorkbook(result.data,'QCommerce-products.xlsx');
+}
+function downloadWorkbook(encoded,filename){
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  const anchor=document.createElement('a');anchor.href=url;anchor.download='QCommerce-products.xlsx';anchor.click();
+  const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;anchor.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function readProductSheet(file){
-  if(!file||file.size>8000000)throw Error('Choose an .xlsx workbook smaller than 8 MB.');
-  const encoded=await new Promise((resolve,reject)=>{
+async function encodeWorkbook(file){
+  if(!file||!file.size||file.size>8000000||!file.name.toLowerCase().endsWith('.xlsx'))throw Error('Choose an .xlsx workbook up to 8 MB.');
+  return new Promise((resolve,reject)=>{
     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error('Workbook could not be read.'));reader.readAsDataURL(file);
   });
-  const {rows:sheet}=await api('workbook-read',{data:encoded});
+}
+async function readProductSheet(file){
+  const {rows:sheet}=await api('workbook-read',{data:await encodeWorkbook(file)});
   const header=sheet.shift();
   // Ignore the former per-product size in older templates without shifting paint or image fields.
   if(header?.[1][10]==='Box dimensions'){

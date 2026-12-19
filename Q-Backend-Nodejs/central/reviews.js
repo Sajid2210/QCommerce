@@ -3,7 +3,7 @@ async function drawReviews(){
   const products=new Map(data.products.map(p=>[p.id,p]));
   const productChoices=data.products.map(p=>[String(p.id),p.name+(p.sku?' · '+p.sku:'')]);
   const filterOptions=options([['','All products'],...productChoices],reviewProduct);
-  $('content').innerHTML=box('Product reviews',button('Add review','id="addReview"'),
+  $('content').innerHTML=box('Product reviews','<div class="actions">'+button('Bulk add from Excel','id="bulkReviews"')+button('Add review','id="addReview"')+'</div>',
     '<label class="review-filter">Product<select id="reviewFilter">'+filterOptions+'</select></label><div id="reviewList" aria-live="polite">Loading reviews…</div>');
   const list=$('reviewList'),filter=$('reviewFilter');
   let rows=[];
@@ -44,6 +44,46 @@ async function drawReviews(){
     };
   }
   $('addReview').onclick=()=>edit(null);
+  $('bulkReviews').onclick=()=>{
+    open('Bulk add reviews',`<form class="review-form review-import">
+      <div>
+        <strong>1. Fill in the template</strong>
+        <p>Enter one review per row with SKU, Your Name, Rating, Review Title and Review Description.</p>
+        <p class="hint">Use an existing SKU. Ratings go from 1 to 5 in steps of 0.5, such as 3.5.</p>
+        <button type="button" id="reviewTemplate">Download Excel template</button>
+      </div>
+      <div>
+        <label>2. Choose your workbook (.xlsx)<input type="file" id="reviewFile" accept=".xlsx" required></label>
+        <p class="hint">Up to 250 reviews and 8 MB. Duplicate imports are skipped. Reviews appear on the storefront as “Added by store”.</p>
+      </div>
+      <button class="primary" type="submit">Import reviews</button>
+    </form>`);
+    const form=$('details').querySelector('form'),file=$('reviewFile'),template=$('reviewTemplate');
+    const submit=form.querySelector('[type=submit]'),error=$('formError');
+    file.onchange=()=>{error.textContent=''};
+    template.onclick=async()=>{
+      template.disabled=true;error.textContent='';
+      try{downloadWorkbook((await api('review-template')).data,'QCommerce-reviews.xlsx')}
+      catch(err){error.textContent=err.message}
+      finally{template.disabled=false}
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(submit.disabled)return;
+      submit.disabled=file.disabled=true;submit.textContent='Importing…';error.textContent='';
+      try{
+        const {count,skipped}=await api('import-reviews',{data:await encodeWorkbook(file.files[0])});
+        if(!list.isConnected)return;
+        if(form.isConnected)$('dialog').close();
+        if(count){reviewProduct=filter.value='';await reload()}
+        $('notice').textContent=count+(count===1?' review added.':' reviews added.')+
+          (skipped?' '+skipped+(skipped===1?' duplicate skipped.':' duplicates skipped.'):'');
+      }catch(err){
+        if(form.isConnected&&$('dialog').open)error.textContent=err.message;
+        else if(list.isConnected)$('notice').textContent=err.message;
+      }finally{submit.disabled=file.disabled=false;submit.textContent='Import reviews'}
+    };
+  };
   list.onclick=async e=>{
     const btn=e.target.closest('button');if(!btn)return;
     const record=rows.find(r=>r.id===(btn.dataset.reviewEdit||btn.dataset.reviewDelete));

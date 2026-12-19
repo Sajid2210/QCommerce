@@ -99,7 +99,8 @@ export async function centralHandler(db,origin,onCreate){
       let body={};
       if(req.method==='POST' && path!=='/admin/ad-media'){
         if(req.headers.origin!==origin || req.headers['content-type']?.split(';')[0]!=='application/json')bad(403,'Invalid request origin.');
-        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(['/admin/ads','/admin/reviews'].includes(path)?32000:path==='/admin/workbook-read'?11000000:['/admin/upload','/admin/logos'].includes(path)?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
+        const isWorkbook=['/admin/workbook-read','/admin/import-reviews'].includes(path);
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(['/admin/ads','/admin/reviews'].includes(path)?32000:isWorkbook?11000000:['/admin/upload','/admin/logos'].includes(path)?8000000:['/admin/manage','/admin/import-products','/admin/workbook-template'].includes(path)?600000:8192))bad(413,'Request too large.')}
         try{body=JSON.parse(raw)}catch{bad(400,'Invalid JSON.')}
         if(!body || typeof body!=='object')bad(400,'Invalid request.');
       }
@@ -178,6 +179,11 @@ export async function centralHandler(db,origin,onCreate){
         }else if(req.method==='POST' && path==='/admin/images/delete'){result=await deleteImage(db,body.id,body.unusedOnly===true);
         }else if(req.method==='GET' && path==='/admin/reviews'){result=await db.sql('SELECT id,product,name,title,description,half_stars,created_at FROM product_reviews ORDER BY created_at DESC,id DESC');
         }else if(req.method==='POST' && path==='/admin/reviews'){result=await shop.manageReview(body);
+        }else if(req.method==='GET' && path==='/admin/review-template'){result=await workbook('review-template',{});
+        }else if(req.method==='POST' && path==='/admin/import-reviews'){
+          if(typeof body.data!=='string'||!body.data||body.data.length>10666668)bad(400,'Choose an .xlsx workbook up to 8 MB.');
+          const {rows}=await workbook('read-reviews',{data:body.data});
+          result=await shop.importReviews(rows);
         }else if(req.method==='POST' && path==='/admin/coupons/delete'){result=await db.transaction(sql=>removeCoupon(sql,body.previous));
         }else if(req.method==='POST' && path==='/admin/coupons'){result=await saveCoupon(db,body);
         }else if(req.method==='POST' && path==='/admin/manage'){result=await mutate(db,body);
