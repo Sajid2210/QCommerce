@@ -26,6 +26,11 @@ export async function initialize(db) {
       'CREATE TABLE IF NOT EXISTS cart_imports (cart TEXT PRIMARY KEY REFERENCES carts(id))',
       'CREATE TABLE IF NOT EXISTS cart_items (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart, product))',
       'CREATE TABLE IF NOT EXISTS purchases (id TEXT PRIMARY KEY, cart TEXT NOT NULL REFERENCES carts(id), request_key TEXT NOT NULL, placed_at TEXT NOT NULL, total INTEGER NOT NULL, shipping TEXT NOT NULL, items TEXT NOT NULL, UNIQUE(cart,request_key))',
+      `CREATE TABLE IF NOT EXISTS review_purchases (
+        review TEXT PRIMARY KEY REFERENCES product_reviews(id) ON DELETE CASCADE,
+        purchase TEXT NOT NULL REFERENCES purchases(id) ON DELETE CASCADE,
+        product INTEGER NOT NULL, UNIQUE(purchase,product)
+      )`,
       'CREATE TABLE IF NOT EXISTS payment_attempts (id TEXT PRIMARY KEY,cart TEXT NOT NULL REFERENCES carts(id),request_key TEXT NOT NULL,method TEXT NOT NULL,amount INTEGER NOT NULL,snapshot TEXT NOT NULL,gateway TEXT NOT NULL,status TEXT NOT NULL,placed TEXT,created BIGINT NOT NULL,next_check BIGINT NOT NULL,UNIQUE(cart,request_key,method))',
       'CREATE INDEX IF NOT EXISTS pending_payment_checks ON payment_attempts(status,next_check)',
       'CREATE TABLE IF NOT EXISTS order_email_queue (purchase TEXT PRIMARY KEY REFERENCES purchases(id),next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0)',
@@ -39,6 +44,14 @@ export async function initialize(db) {
     await sql('CREATE TABLE IF NOT EXISTS ad_spend_alerts(campaign TEXT PRIMARY KEY,amount INTEGER NOT NULL)');
     await sql("CREATE TABLE IF NOT EXISTS cart_lines (cart TEXT REFERENCES carts(id), product INTEGER REFERENCES products(id), color TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99), PRIMARY KEY(cart,product,color))");
     await sql('CREATE TABLE IF NOT EXISTS store_migrations (name TEXT PRIMARY KEY)');
+    const confirmation=await sql("INSERT INTO store_migrations(name) VALUES('review-publication-confirmation') ON CONFLICT(name) DO NOTHING RETURNING name");
+    if(confirmation.length){
+      await sql('ALTER TABLE product_reviews ADD COLUMN customer_confirmed INTEGER NOT NULL DEFAULT 0 CHECK(customer_confirmed IN (0,1))');
+    }
+    const sellerBadge=await sql("INSERT INTO store_migrations(name) VALUES('review-verified-seller') ON CONFLICT(name) DO NOTHING RETURNING name");
+    if(sellerBadge.length){
+      await sql('ALTER TABLE product_reviews ADD COLUMN verified_seller INTEGER NOT NULL DEFAULT 0 CHECK(verified_seller IN (0,1))');
+    }
     const delayedLeads=await sql("INSERT INTO store_migrations(name) VALUES('delayed-lead-mail') ON CONFLICT(name) DO NOTHING RETURNING name");
     if(delayedLeads.length){
       // Older versions left queued mail behind on conversion and scheduled new leads immediately.

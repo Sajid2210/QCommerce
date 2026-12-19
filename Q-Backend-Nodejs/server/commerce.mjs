@@ -26,6 +26,17 @@ const cartItems=async(sql,cart)=>Object.fromEntries((await sql('SELECT product,c
 const orderRows=(sql,cart)=>sql('SELECT p.id,p.price,p.stock,p.data,c.color,c.quantity FROM products p JOIN cart_lines c ON c.product=p.id WHERE c.cart=? ORDER BY p.id',[cart]);
 const lock=(sql,cart)=>sql('UPDATE carts SET id=id WHERE id=?',[cart]);
 
+async function linkReviewPurchase(sql,review,product,customer){
+  const orders=await sql(`SELECT p.id,p.items FROM customer_orders o
+    JOIN purchases p ON p.id=o.purchase
+    JOIN fulfillment f ON f.purchase=p.id AND f.status='Delivered'
+    LEFT JOIN review_purchases v ON v.purchase=p.id AND v.product=?
+    WHERE o.customer=? AND v.review IS NULL ORDER BY p.placed_at DESC`,[product,customer]);
+  const order=orders.find(p=>JSON.parse(p.items).some(item=>item.id===product && item.quantity>0));
+  if(order)await sql('INSERT INTO review_purchases(review,purchase,product) VALUES(?,?,?) ON CONFLICT(purchase,product) DO NOTHING',
+    [review,order.id,product]);
+}
+
 async function readAddress(sql, cart){
   const [row]=await sql('SELECT data FROM delivery_addresses WHERE cart=?',[cart]);
   return row ? JSON.parse(row.data) : null;
@@ -220,11 +231,20 @@ export function commerce(db,deliver,gateway=gateways) {
       });
     },
     async reviews(product){
-      const rows=await db.sql('SELECT id,name,title,description,half_stars FROM product_reviews WHERE product=? ORDER BY created_at DESC,id DESC',[product]);
-      return rows.map(({id,...review})=>({...review,sample:id.startsWith('sample-'),adminAdded:id.startsWith('admin-')}));
+      const rows=await db.sql(`SELECT r.id,r.name,r.title,r.description,r.half_stars,r.customer_confirmed,r.verified_seller,
+        CASE WHEN f.status='Delivered' THEN 1 ELSE 0 END AS verified
+        FROM product_reviews r
+        LEFT JOIN review_purchases v ON v.review=r.id AND v.product=r.product
+        LEFT JOIN fulfillment f ON f.purchase=v.purchase
+        WHERE r.product=? ORDER BY r.created_at DESC,r.id DESC`,[product]);
+      return rows.map(({id,verified,customer_confirmed,verified_seller,...review})=>({...review,sample:id.startsWith('sample-'),
+        adminAdded:id.startsWith('admin-'),customerConfirmed:customer_confirmed===1,
+        verifiedSeller:verified_seller===1,verifiedPurchase:verified===1}));
     },
-    async importReviews(rows){
+    async importReviews(rows,customerConfirmed=false,verifiedSeller=false){
       if(!Array.isArray(rows)||!rows.length||rows.length>250)reject(400,'Enter 1 to 250 reviews in the workbook.');
+      if(typeof customerConfirmed!=='boolean')reject(400,'Invalid review confirmation.');
+      if(typeof verifiedSeller!=='boolean')reject(400,'Invalid Verified Seller selection.');
       return db.transaction(async sql=>{
         // Serialize SKU lookup with catalog edits, including product removal and SKU changes.
         await sql('UPDATE store_content SET id=id WHERE id=1');
@@ -241,7 +261,7 @@ export function commerce(db,deliver,gateway=gateways) {
             const values=reviewValues({product,rating,name,title,description});
             const fields=[product,...values,rating*2];
             // The same row can be safely retried without replacing a review edited in Q-central.
-            records.push(['admin-import-'+digest(JSON.stringify(fields)),...fields,created]);
+            records.push(['admin-import-'+digest(JSON.stringify(fields)),...fields,created,Number(customerConfirmed),Number(verifiedSeller)]);
           }catch(error){
             if(!(error instanceof RequestError))throw error;
             errors.push('Row '+row+': '+error.message);
@@ -249,38 +269,96 @@ export function commerce(db,deliver,gateway=gateways) {
         }
         if(errors.length)reject(400,['No reviews imported.',...errors.slice(0,8),
           ...(errors.length>8?['And '+(errors.length-8)+' more invalid rows.']:[])].join('\n'));
-        const inserted=await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES '+
-          records.map(()=>'(?,?,?,?,?,?,?)').join(',')+' ON CONFLICT(id) DO NOTHING RETURNING id',records.flat());
-        return {count:inserted.length,skipped:rows.length-inserted.length};
+        const inserted=await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at,customer_confirmed,verified_seller) VALUES '+
+          records.map(()=>'(?,?,?,?,?,?,?,?,?)').join(',')+' ON CONFLICT(id) DO NOTHING RETURNING id',records.flat());
+        let updated=0;
+        if((customerConfirmed||verifiedSeller) && inserted.length<records.length){
+          // Re-import only adds selected badges to unchanged rows. Removing a badge requires Edit.
+          const badges=[];
+          if(customerConfirmed)badges.push('customer_confirmed');
+          if(verifiedSeller)badges.push('verified_seller');
+          const set=badges.map(column=>column+'=1').join(',');
+          const missing=badges.map(column=>column+'=0').join(' OR ');
+          const seen=new Set(inserted.map(r=>r.id));
+          for(const [id,product,name,title,description,stars] of records){
+            if(seen.has(id))continue;
+            seen.add(id);
+            const linked=await sql(`UPDATE product_reviews SET ${set}
+              WHERE id=? AND product=? AND name=? AND title=? AND description=? AND half_stars=?
+              AND (${missing}) RETURNING id`,[id,product,name,title,description,stars]);
+            updated+=linked.length;
+          }
+        }
+        return {count:inserted.length,skipped:rows.length-inserted.length-updated,...(updated?{updated}:{})};
+      });
+    },
+    async setReviewSellers(changes){
+      if(!Array.isArray(changes)||!changes.length)reject(400,'Select at least one seller badge to change.');
+      const seen=new Set(),groups=[[],[]];
+      for(const change of changes){
+        const {id,product,verifiedSeller}=change??{};
+        if(typeof id!=='string'||!id.startsWith('admin-')||seen.has(id)||
+           !Number.isSafeInteger(product)||typeof verifiedSeller!=='boolean'){
+          reject(400,'Choose distinct store-added reviews and a valid Verified Seller status.');
+        }
+        seen.add(id);
+        groups[Number(verifiedSeller)].push([id,product]);
+      }
+      return db.transaction(async sql=>{
+        // Only changed rows are submitted. Match the original product and opposite badge state.
+        for(const [status,group] of groups.entries()){
+          for(let start=0;start<group.length;start+=250){
+            const batch=group.slice(start,start+250);
+            const pairs=batch.map(()=>'(?,CAST(? AS INTEGER))').join(',');
+            const updated=await sql(`UPDATE product_reviews SET verified_seller=?
+              WHERE verified_seller=? AND (id,product) IN (VALUES ${pairs}) RETURNING id`,
+              [status,1-status,...batch.flat()]);
+            if(updated.length!==batch.length)reject(409,'A review changed. No badges were saved. Refresh the list and try again.');
+          }
+        }
+        return {updated:changes.length};
       });
     },
     async manageReview(body){
-      const {action,id,product,rating,previous}=body;
+      const {action,id,product,rating,previous,customerConfirmed=false,verifiedSeller=false}=body;
       if(!['add','edit','delete'].includes(action))reject(400,'Unknown review action.');
+      const storeAdded=action==='add'||String(id).startsWith('admin-');
+      if(typeof customerConfirmed!=='boolean'||(customerConfirmed&&!storeAdded))reject(400,'Only store-added reviews can be marked Customer Confirmed.');
+      if(typeof verifiedSeller!=='boolean'||(verifiedSeller&&!storeAdded))reject(400,'Only store-added reviews can be marked Verified Seller.');
+      const badges=[Number(customerConfirmed),Number(verifiedSeller)];
       const values=action==='delete'?[]:reviewValues(body);
       return db.transaction(async sql=>{
         if(action!=='delete'&&!(await sql('SELECT id FROM products WHERE id=?',[product])).length)reject(404,'Product unavailable.');
         if(action==='add'){
-          await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?)',['admin-'+randomUUID(),product,...values,rating*2,new Date().toISOString()]);
+          await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at,customer_confirmed,verified_seller) VALUES(?,?,?,?,?,?,?,?,?)',
+            ['admin-'+randomUUID(),product,...values,rating*2,new Date().toISOString(),...badges]);
         }else{
           if(!previous||typeof id!=='string')reject(400,'Select a review.');
-          const match=' WHERE id=? AND product=? AND name=? AND title=? AND description=? AND half_stars=? RETURNING id';
-          const expected=[id,previous.product,previous.name,previous.title,previous.description,previous.half_stars];
+          const match=' WHERE id=? AND product=? AND name=? AND title=? AND description=? AND half_stars=? AND customer_confirmed=? AND verified_seller=? RETURNING id';
+          const expected=[id,previous.product,previous.name,previous.title,previous.description,previous.half_stars,previous.customer_confirmed??0,previous.verified_seller??0];
           const rows=action==='delete'?await sql('DELETE FROM product_reviews'+match,expected):
-            await sql('UPDATE product_reviews SET product=?,name=?,title=?,description=?,half_stars=?'+match,[product,...values,rating*2,...expected]);
+            await sql('UPDATE product_reviews SET product=?,name=?,title=?,description=?,half_stars=?,customer_confirmed=?,verified_seller=?'+match,[product,...values,rating*2,...badges,...expected]);
           if(!rows.length)reject(409,'This review changed. Refresh before trying again.');
+          // A store edit must not carry the buyer's badge over to different review content.
+          if(action==='edit' && [product,...values,rating*2].some((value,i)=>value!==expected[i+1])){
+            await sql('DELETE FROM review_purchases WHERE review=?',[id]);
+          }
         }
         return {saved:true};
       });
     },
-    async addReview(body){
+    async addReview(body,cart,token){
       const {product,rating,requestKey}=body??{};
 
       if(typeof requestKey!=='string'||!/^[-a-f0-9]{36}$/i.test(requestKey))reject(400,'Invalid review reference.');
       const values=reviewValues(body);
       return db.transaction(async sql=>{
         if(!(await sql('SELECT id FROM products WHERE id=?',[product])).length)reject(404,'Product unavailable.');
-        await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',[requestKey,product,...values,rating*2,new Date().toISOString()]);
+        const inserted=await sql('INSERT INTO product_reviews(id,product,name,title,description,half_stars,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id',[requestKey,product,...values,rating*2,new Date().toISOString()]);
+        if(inserted.length && token){
+          const buyer=await customers.read(sql,cart,token);
+          if(buyer)await linkReviewPurchase(sql,requestKey,product,buyer.id);
+        }
         return {saved:true};
       });
     },

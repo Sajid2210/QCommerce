@@ -20,7 +20,9 @@
 .customerReview{padding-top:20px;margin-top:20px;border-top:1px solid var(--border-default);overflow-wrap:anywhere}
 .customerReview h3,.customerReview p{margin:6px 0}
 .customerReview p{white-space:pre-line}
-.customerReview small{color:var(--text-muted)}
+.customerReview small{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:var(--text-muted)}
+.reviewBadge{display:inline-flex;align-items:center;gap:4px;color:var(--action-primary);font-weight:700}
+.reviewBadge svg{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .reviewScore{display:flex;align-items:center;gap:8px;font:var(--type-label)}
 .reviewStars{display:inline-block;font:20px/1.3 Arial,sans-serif;background:linear-gradient(to right,var(--action-primary) var(--filled),var(--border-default) var(--filled));background-clip:text;color:transparent}
 @media(max-width:600px){.reviewEditor form{grid-template-columns:minmax(0,1fr)}}

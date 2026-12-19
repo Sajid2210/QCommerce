@@ -392,7 +392,7 @@ body:has(#shopMenu[open]){overflow:hidden}
 .pdp-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .pdp-rating{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--text-muted);font:var(--type-label)}
 .pdp-rating span{font-size:1.125rem;line-height:1}
-.pdp-series{margin:0;color:var(--text-muted);font:var(--type-label);letter-spacing:.08em;text-transform:uppercase}
+.pdp-series{margin:0;color:var(--text-muted);font:var(--type-label);letter-spacing:.08em;text-transform:uppercase;overflow-wrap:anywhere}
 .pdp-summary h1{font:700 42px/46px var(--font-display)}
 .pdp-chips,.pdp-actions,.pdp-pricing{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .pdp-chips{list-style:none;padding:0;margin:16px 0 24px}

@@ -70,7 +70,9 @@ def review_template():
         "Enter up to 250 reviews. Use an existing product SKU. Multiple reviews can use the same SKU.",
         "Choose a rating from 1 to 5 in half-star steps, such as 3.5 or 4. Use plain values, not formulas.",
         "Your Name allows 80 characters, Review Title 120 and Review Description 2,000.",
-        "Imported reviews appear on the product page as Added by store.",
+        "Select Customer Confirmed during upload only if every customer approved publication of their review.",
+        "Select Verified Seller only if you checked the seller's identity for every product in the workbook.",
+        "For a mixed file, leave the relevant box unchecked and add badges individually using Edit in Q-central.",
     ]
     sheet = worksheet([REVIEW_HEADERS])
     views = ET.Element("sheetViews")

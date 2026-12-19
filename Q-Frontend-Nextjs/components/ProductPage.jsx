@@ -49,6 +49,7 @@ function Product({ p, products, reviews, content }) {
     ? reviews.reduce((total, r) => total + r.half_stars, 0) / (2 * reviews.length)
     : p.rating;
   const rated = Number.isFinite(rating) && rating >= 0.5 && rating <= 5;
+  const ratingText = rated ? rating.toFixed(1) + ' / 5' : 'Unrated';
   return (
     <main className="pdp" id="productPage">
       <Head>
@@ -66,9 +67,10 @@ function Product({ p, products, reviews, content }) {
         <section className="pdp-summary">
           <div className="pdp-meta">
             <p className="pdp-series">{p.series}</p>
-            <a href="#customerReviews" className="pdp-rating">
+            <a href="#customerReviews" className="pdp-rating"
+              aria-label={`${ratingText}, ${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}>
               <span aria-hidden="true">{rated ? '★' : '☆'}</span>
-              {rated ? rating.toFixed(1) + ' / 5' : 'Unrated'}
+              {`${ratingText} (${reviews.length})`}
             </a>
           </div>
           <h1>

@@ -47,11 +47,11 @@ export async function api(shop,req,res,method,path,body,secure=false){
     return shop.trackCheckout(session.id,body.coupon,context);
   }
   if(writing && (!req.headers['content-type']?.startsWith('application/json')||req.headers['sec-fetch-site']==='cross-site'))throw new RequestError(403,'Send a same-site JSON request.');
-  if(path==='/reviews')return shop.addReview(body);
   if(path==='/questions')return shop.addQuestion(body);
   const session=await shop.session(req.headers.cookie);
   if(session.token)res.setHeader('Set-Cookie','quesec_cart='+session.token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000'+(secure?'; Secure':''));
   const token=(req.headers.cookie||'').match(/(?:^|;\s*)quesec_customer=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if(path==='/reviews')return shop.addReview(body,session.id,token);
   const ip=req.socket?.remoteAddress||'local';
   function authCookie(value){
     const previous=res.getHeader('Set-Cookie')||[];

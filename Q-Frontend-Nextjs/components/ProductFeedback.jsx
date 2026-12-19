@@ -1,6 +1,7 @@
 import styles from '../styles/ProductFeedback.module.css';
 import { useRef, useState } from 'react';
 import { money, storeRequest } from '../lib/catalog.mjs';
+import Icon from './StoreIcon';
 
 function useProductForm(endpoint, product) {
   const key = useRef(null),
@@ -136,7 +137,24 @@ export function Reviews({ p, reviews }) {
             <p>{r.description}</p>
             <small>
               {r.name}
-              {r.sample ? ' · Sample review' : r.adminAdded ? ' · Added by store' : ''}
+              {r.sample ? ' · Sample review' : r.adminAdded ? (
+                <>
+                  {r.customerConfirmed ? (
+                    <span className={styles.reviewBadge} title="The store reports that the customer approved this review for publication.">
+                      <Icon name="check" /> Customer Confirmed
+                    </span>
+                  ) : ' · Added by store'}
+                  {r.verifiedSeller && (
+                    <span className={styles.reviewBadge} title="The store reports that it checked the seller’s identity.">
+                      <Icon name="shop" /> Verified Seller
+                    </span>
+                  )}
+                </>
+              ) : r.verifiedPurchase && (
+                <span className={styles.reviewBadge}>
+                  <Icon name="shield" /> Verified Purchase
+                </span>
+              )}
             </small>
           </article>
         ))}
