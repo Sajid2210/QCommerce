@@ -139,11 +139,11 @@ export function Reviews({ p, reviews }) {
               {r.name}
               {r.sample ? ' · Sample review' : r.adminAdded ? (
                 <>
-                  {r.customerConfirmed ? (
+                  {r.customerConfirmed && (
                     <span className={styles.reviewBadge} title="The store reports that the customer approved this review for publication.">
                       <Icon name="check" /> Customer Confirmed
                     </span>
-                  ) : ' · Added by store'}
+                  )}
                   {r.verifiedSeller && (
                     <span className={styles.reviewBadge} title="The store reports that it checked the seller’s identity.">
                       <Icon name="shop" /> Verified Seller
