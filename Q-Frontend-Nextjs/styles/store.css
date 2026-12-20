@@ -886,12 +886,13 @@ footer button{color:inherit}
 .mobile-buy-bar{display:none}
 @media(max-width:760px){
  .whatsapp-help{display:none}
- .whatsapp-help.product-help{display:grid;bottom:calc(76px + env(safe-area-inset-bottom));right:12px}
+ .whatsapp-help.product-help{display:grid;bottom:calc(16px + env(safe-area-inset-bottom));right:12px;transition:transform .2s ease}
+ body:has(.mobile-buy-bar[data-visible=true]) .whatsapp-help.product-help{transform:translateY(-60px)}
  .mobile-buy-bar{position:fixed;inset:auto 0 0;z-index:20;display:block;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg-surface);border-top:1px solid var(--border-default);transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility .2s}
  .mobile-buy-bar[data-visible=true]{visibility:visible;transform:none}
  body:has(.mobile-buy-bar){padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 }
-@media(prefers-reduced-motion:reduce){.whatsapp-help img{animation:none}.mobile-buy-bar{transition:none}}
+@media(prefers-reduced-motion:reduce){.whatsapp-help img{animation:none}.mobile-buy-bar,.whatsapp-help.product-help{transition:none}}
 
 .payment-result{display:grid;place-items:center;padding:clamp(24px,6vw,80px) 4%;font-family:var(--font-ui)}
 .result-card{width:min(100%,520px);box-sizing:border-box;text-align:center}
